@@ -30,6 +30,7 @@ Read the full epic body. Capture:
 | Dependencies table | Predecessors and what this leaf unblocks |
 | First shippable slice | Prefer these when picking; say if this leaf is on/off slice |
 | Blast radius / notes | Cross-repo, billing, flags, landmines |
+| **Integration branch** | Git branch leaves PR into (`feature/<epic-n>-…`); see `branching.md` |
 | Ships-with / lockstep / coupled release | Must not land alone |
 
 Also skim open/closed state of **direct predecessors** and **immediate successors** (issues that
@@ -49,10 +50,13 @@ you enable when this merges.
 
 When the epic or leaf says two packages must ship together (same release, breaking API + frontend):
 
-- **Do not** open a solo PR that would break `develop` or production if merged alone.
-- Options (ask the human which): one PR covering both issues; stacked PRs with clear merge order;
-  defer until the partner can be claimed in the same session.
-- Record the choice in the PR body.
+- **Do not** open a solo PR that would break the epic branch's integratable state, or `develop` /
+  production if someone landed the epic early.
+- Both halves still use `wbs/` branches and PR into the **same** epic `feature/` branch
+  (`branching.md`).
+- Options (ask the human which): one PR covering both issues; stacked PRs into the epic branch
+  with clear merge order; defer until the partner can be claimed in the same session.
+- Record the choice in the PR body. Never send either half to `develop` alone.
 
 ## Multi-repo
 
@@ -69,8 +73,9 @@ In your run notes (and briefly in the claim comment), state:
 
 ```text
 Epic: #E: <title>
+Integration branch: feature/<epic-n>-<slug>
 Outcome: …
-This leaf: [WBS]: serves branch …
+This leaf: [WBS]: serves branch …; git branch wbs/<wbs-id>-<slug> -> PR into integration branch
 Predecessors: … (all closed / blocked on …)
 Unblocks: …
 Decisions that bind me: …

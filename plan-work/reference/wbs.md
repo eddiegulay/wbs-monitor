@@ -214,6 +214,7 @@ Run the tree against these before you commit to it.
 | Dependency edges (rollup) | Same data + `Blocked by #N` once numbers exist |
 | Out of scope | Separate issues, linked from the epic body but **not** parented to it |
 | Soft order, owner, dates, workflow status | Project board fields. Not the tree. Not create-time labels. |
+| Epic git isolation | Epic body `**Integration branch:** \`feature/<epic-n>-<slug>\``; leaf PRs use `wbs/<id>-<slug>` into that branch (not `develop`) |
 
 Work packages are attached with GitHub's sub-issue API, not a markdown checklist — see
 [shipping.md](shipping.md) for the commands, the summary-table format, and the two gotchas

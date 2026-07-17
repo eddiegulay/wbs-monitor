@@ -49,8 +49,8 @@ Gate D: decompose    -> deliverables, WBS ids, Depends on / (none) on every leaf
 ```
 
 Full rules: `reference/workflow.md` (the flow) and `reference/wbs.md` (decomposition). Read
-`reference/wbs.md` before Gate D, and `reference/shipping.md` before you open any issue. The issue
-forms these map to are in `reference/issue-templates/`.
+`reference/wbs.md` before Gate D, and `reference/shipping.md` plus `reference/issue-meta.md`
+before you open any issue. The issue forms these map to are in `reference/issue-templates/`.
 
 ## Gate A: triage
 
@@ -236,18 +236,23 @@ Present the plan to the user **before** creating anything:
 4. **The WBS**, as a numbered tree — every leaf shows its **WBS id**, **Depends on … / (none)**,
    and **S/M/L** when required.
 5. **Dependency edges** (the predecessor list collected in one place).
-6. **First shippable slice** (if large).
-7. **Out of scope**, with the follow-ups it implies.
-8. **Ceremony tier** you are on, and anything you are uncertain about.
+6. **Integration branch** name (`feature/<epic-n>-<slug>`): leaf git PRs target this; `develop`
+   gets one PR when the epic lands.
+7. **First shippable slice** (if large).
+8. **Out of scope**, with the follow-ups it implies.
+9. **Ceremony tier** you are on, and anything you are uncertain about.
 
-Then ask whether to open the issues. On approval, follow `reference/shipping.md` — commands,
-labelling, linking, and the **post-create audit**. If the audit fails, fix it before you stop;
-do not leave a checklist epic "for later."
+Then ask whether to open the issues. On approval, follow `reference/shipping.md` and
+`reference/issue-meta.md` — commands, Type / Priority / Relationships, labelling, linking, and
+the **post-create audit**. If the audit fails, fix it before you stop; do not leave a checklist
+epic "for later."
 
 The shape is always the same:
 
 - **One epic** for the root, carrying why/outcome, survey, blast radius, dependency summary,
-  first slice (if any), and a **summary table** mapping each branch to its issues.
+  first slice (if any), a **summary table** mapping each WBS branch to its issues, and an
+  **Integration branch** name (`feature/<epic-n>-<slug>`). Leaf git work targets that branch;
+  only the finished epic lands on `develop` (see `/do-work` `reference/branching.md`).
 - **One issue per work package**, titled `[<WBS id>] <deliverable name>`, each carrying **its
   own acceptance criteria**, size (when required), `Depends on <WBS id>` for every predecessor
   (or an explicit `(none)`), and `Blocked by #N` once numbers exist.
@@ -258,6 +263,8 @@ The shape is always the same:
   for Ready work. Promote with AC later.
 - **No assignees and no workflow/status labels** on create. Assignment is the claim mechanism in
   `/do-work`. Labels like `in-review` / `in-progress` are board state, not planning output.
+- **Set native issue meta when the org supports it:** Type, Priority (and Effort if present), and
+  Relationships (`blocked_by`) for every hard predecessor. See `reference/issue-meta.md`.
 
 If the repo has no GitHub remote, write the plan to a file and say where.
 
@@ -273,12 +280,15 @@ If the repo has no GitHub remote, write the plan to a file and say where.
 - **Every leaf declares predecessors.** `Depends on 1.1.1` or explicit `(none)`. Missing means
   incomplete, not "unblocked."
 - **Work packages are native sub-issues, never a body checklist.** And an epic always carries the
-  branch → issues summary table. See `reference/shipping.md`.
+  branch → issues summary table **and** an **Integration branch** name. See `reference/shipping.md`.
 - **Never parent a follow-up or another epic to an epic.** Out-of-scope work is linked, not owned;
   an issue gets exactly one parent, so spend it correctly.
 - **Never assign people or apply workflow labels when shipping.** Leaves start unassigned.
 - **Never ship without both** `Depends on <WBS id>` **and** `Blocked by #N` for every hard
-  predecessor (after numbers exist). Prose is not a blocker.
+  predecessor (after numbers exist). Prose is not a blocker. When Relationships APIs work, also
+  POST `dependencies/blocked_by`.
+- **Never leave Type or Priority as "No type" / unset** when the org exposes those fields.
+  Discover, set, audit (`reference/issue-meta.md`).
 - **Never skip the post-create audit** in `reference/shipping.md`. Fail-closed.
 - **Say when the plan is uncertain.** A confidently wrong WBS is worse than an honest "I could
   not tell whether X still uses this, someone needs to check".

@@ -51,6 +51,8 @@ A predecessor blocks this leaf while that predecessor issue is **still open**.
 5. If **multiple** matches inside the epic: stop and ask.
 
 Also honour `Blocked by #N` even when WBS resolve fails; numbers are authoritative once present.
+When the org supports Relationships, also treat `GET .../issues/{n}/dependencies/blocked_by` as
+authoritative: an open issue listed there blocks this leaf even if the body section is stale.
 
 **Same-release / ships-with.** If the body or epic says this leaf must ship with another and the
 partner is not done and you do not have an agreed dual-PR plan, treat as blocked for solo pick

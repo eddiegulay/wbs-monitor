@@ -14,8 +14,8 @@ Backlog -> Ready -> In progress -> In review -> Done
 | **Backlog** | Captured; not executable as-is, or returned to planning | Plan / abort-to-planning |
 | **Ready** | Workable leaf: AC + predecessors declared + unblocked enough to claim | Plan (optional) or **do-work Step 1c** |
 | **In progress** | Claimed; branch active | **do-work Step 3** |
-| **In review** | PR open against integration branch; awaiting human review | **do-work Step 7** |
-| **Done** | PR merged (work accepted into trunk) | **do-work Step 0** on later run, or human |
+| **In review** | PR open against the leaf's integration base (epic `feature/…` or `develop`); awaiting human review | **do-work Step 7** |
+| **Done** | PR merged into that base (leaf into epic branch, or standalone/epic-land into `develop`) | **do-work Step 0** on later run, or human |
 
 Never set **Done** because you opened a PR. Never set **In review** before the PR URL exists.
 

@@ -2,7 +2,7 @@
 
 Agent skills for turning an ask into a **work breakdown** (`plan-work`) and turning a ready issue into a **reviewed PR** (`do-work`).
 
-They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md` folders). Use them as a paired loop: plan first, then execute under gitflow with board status updates.
+They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md` folders). Use them as a paired loop: plan first, then execute under gitflow with epic-isolated branches and board status updates.
 
 **License:** [MIT](./LICENSE)
 
@@ -10,10 +10,21 @@ They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md`
 
 | Skill | Role |
 | --- | --- |
-| [`plan-work/`](./plan-work/) | Survey the codebase, scope an outcome, build a deliverable WBS, open an epic + native sub-issues with WBS ids, `Depends on`, and `Blocked by` |
-| [`do-work/`](./do-work/) | Load the parent epic, claim a ready leaf, move board status (`Ready` -> `In progress` -> `In review` -> `Done`), implement, verify acceptance criteria, open a PR to `develop` |
+| [`plan-work/`](./plan-work/) | Survey the codebase, scope an outcome, build a deliverable WBS, open an epic + native sub-issues with WBS ids, `Depends on`, `Blocked by`, Integration branch, and native GitHub meta (Type, Priority, Relationships) |
+| [`do-work/`](./do-work/) | Load the parent epic, claim a ready leaf, move board status (`Ready` -> `In progress` -> `In review` -> `Done`), cut `wbs/<id>-…` from the epic `feature/…` branch, implement, verify acceptance criteria, open a PR **into the epic branch** (not `develop`). Standalone issues still PR to `develop`. |
 
 Each skill has a `SKILL.md` plus a `reference/` directory. Read those before changing the workflow.
+
+## Branching model
+
+```text
+develop
+  └── feature/<epic-n>-<slug>          epic integration branch
+        ├── wbs/<wbs-id>-<slug>        leaf PR merges here
+        └── wbs/<wbs-id>-<slug>
+```
+
+Leaf work does not land on `develop`. When the epic is ready, one PR lands `feature/<epic-n>-…` into `develop`.
 
 ## Install (manual)
 
@@ -35,6 +46,8 @@ rsync -a /tmp/wbs-monitor/plan-work/ ~/.claude/skills/plan-work/
 rsync -a /tmp/wbs-monitor/do-work/ ~/.claude/skills/do-work/
 ```
 
+Install to **both** locations when you use both products. Alternatively, keep one real copy and symlink the other (for example `~/.cursor/skills/plan-work` -> `~/.claude/skills/plan-work`).
+
 HTTPS clone if you prefer:
 
 ```bash
@@ -47,7 +60,7 @@ Start a new agent session after installing so the skills are discovered.
 
 1. **Plan:** ask the agent to use `plan-work` on a task, issue number, or URL. Approve the plan before it opens issues.
 2. **Execute:** ask the agent to use `do-work` (with an issue number, or omit to pick the next ready leaf).
-3. **Review:** humans review and merge PRs. The agent does not merge or close its own issues.
+3. **Review:** humans review and merge leaf PRs into the epic branch, then the epic PR into `develop`. The agent does not merge or close its own issues.
 
 Example prompts:
 
@@ -82,8 +95,8 @@ wbs-monitor/
   README.md
   plan-work/
     SKILL.md
-    reference/
+    reference/          # includes issue-meta.md, shipping.md, wbs.md, …
   do-work/
     SKILL.md
-    reference/
+    reference/          # includes branching.md, pick.md, pr.md, …
 ```

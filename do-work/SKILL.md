@@ -1,6 +1,6 @@
 ---
 name: do-work
-description: "Pick up the next ready issue and work it under gitflow: load the parent epic for context, claim it, move board status through Ready to In progress to In review, re-verify the plan against the current code, branch off develop, implement it, check it against its acceptance criteria, and open a PR into develop. Prunes branches whose PRs have merged. Takes an issue number, or picks the next unblocked issue itself. Use when asked to work on, pick up, start, or implement an issue, or to work through a backlog. Never closes its own issue and never merges its own PR."
+description: "Pick up the next ready issue and work it under gitflow with epic isolation: load the parent epic for context, claim it, move board status through Ready to In progress to In review, re-verify the plan against the current code, ensure the epic feature branch exists, cut a wbs/<id>-<slug> leaf branch from it, implement, and open a PR into the epic branch (not develop). Standalone issues still PR into develop; only the finished epic lands on develop. Prunes branches whose PRs have merged. Takes an issue number, or picks the next unblocked issue itself. Use when asked to work on, pick up, start, or implement an issue, or to work through a backlog. Never closes its own issue and never merges its own PR."
 argument-hint: "[issue number] (omit to pick the next ready issue)"
 allowed-tools:
   - Read
@@ -38,10 +38,10 @@ unassigned and without workflow state; **this skill owns the status transitions.
 dashes (`–`) in code, comments, docstrings, commit messages, PR bodies, or issue comments; use
 commas, colons, parentheses, or periods instead.
 
-Full rules for picking, epic context, status, and the PR audit live under `reference/`. Read
-`reference/pick.md` before Step 1, `reference/epic-context.md` before you build,
-`reference/status.md` before any status change, `reference/implementation.md` before you write
-code, and `reference/pr.md` before opening a PR.
+Full rules for picking, epic context, branching, status, and the PR audit live under `reference/`.
+Read `reference/pick.md` before Step 1, `reference/epic-context.md` before you build,
+`reference/branching.md` before Step 5, `reference/status.md` before any status change,
+`reference/implementation.md` before you write code, and `reference/pr.md` before opening a PR.
 
 ## Step 0: Preflight
 
@@ -74,7 +74,7 @@ gh label list
 **Clean up finished branches from previous runs** (branch close-out lives at the *start* of a run):
 
 ```bash
-gh pr list --state merged --author @me --limit 20 --json number,headRefName,closingIssuesReferences
+gh pr list --state merged --author @me --limit 20 --json number,headRefName,baseRefName,closingIssuesReferences
 ```
 
 For each merged PR:
@@ -83,6 +83,10 @@ For each merged PR:
    `gh issue close` yourself if GitHub already closed them via `Closes #N`. If they are still open
    after merge, comment and ask; do not silently close.
 2. Delete the local branch and the remote branch if it still exists. Report what you cleaned.
+   - Head `wbs/…` merged into `feature/<epic-…>`: delete the `wbs/` branch only. Keep the epic
+     `feature/` branch.
+   - Head `feature/<epic-…>` merged into `develop`: delete the epic feature branch (leaves should
+     already be gone).
 
 If `delete-branch-on-merge` is off for the repo, say so and offer to turn it on:
 
@@ -91,9 +95,9 @@ gh repo view --json deleteBranchOnMerge -q .deleteBranchOnMerge
 gh repo edit --delete-branch-on-merge          # only with the human's agreement
 ```
 
-**WIP cap.** Count your open, unmerged PRs targeting the integration branch. If you already have
-**2+** awaiting review, **ask** before picking another issue. Review is the quality gate; flooding
-it defeats the process.
+**WIP cap.** Count your open, unmerged PRs that you authored (leaf PRs into epic branches count).
+If you already have **2+** awaiting review, **ask** before picking another issue. Review is the
+quality gate; flooding it defeats the process.
 
 ## Step 1: Pick
 
@@ -163,8 +167,9 @@ gh issue edit <n> --add-assignee @me
 
 Then move board status **Ready -> In progress** (`reference/status.md`).
 
-Comment on the issue: starting work, chosen base branch, and one line on which epic outcome this
-serves. Claim before working, not after. It is what stops two runs colliding.
+Comment on the issue: starting work, chosen **leaf branch** and **PR base** (epic
+`feature/<epic-n>-…` or `develop` for standalone), and one line on which epic outcome this serves.
+Claim before working, not after. It is what stops two runs colliding.
 
 **Abort hygiene.** On any stop after claim (stale plan, blocked mid-flight, user abort, cannot
 meet an AC): **unassign yourself**, move status back to **Ready** (or **Backlog** if it must
@@ -184,12 +189,20 @@ Open the files the issue names. Confirm they exist and still say what the issue 
   comment, unassign, status -> Ready or Backlog per abort hygiene. Do not improvise a new plan.
 - **The issue holds up**: continue.
 
-## Step 5: Branch, under gitflow
+## Step 5: Branch, under gitflow (epic isolation)
 
 One issue, one branch, one PR, unless `reference/epic-context.md` says this leaf **ships with**
 another (lockstep). Then stop and ask: one PR, stacked PRs, or defer.
 
-**Branch off `develop`, not off `main`.** Measure that `develop` is actually the trunk. Names lie:
+**Do not land epic leaves on `develop`.** Follow `reference/branching.md` in full. Short version:
+
+- **Parent epic exists:** ensure `feature/<epic-n>-<slug>` exists (create from `origin/develop` if
+  needed). Cut `wbs/<wbs-id>-<slug>` from that epic branch. PR **into the epic branch**.
+- **No parent (standalone):** `feature/<n>-<slug>` (or `bugfix/…`) from `develop`, PR into
+  `develop`.
+- **Hotfix only:** from `main`, PR into `main` and `develop`, after asking.
+
+Measure that `develop` is actually the trunk before creating or updating an epic branch. Names lie:
 
 ```bash
 git fetch --all --prune
@@ -197,29 +210,25 @@ git log -1 --format="%h %ad %s" --date=short origin/develop origin/main origin/m
 git rev-list --left-right --count origin/develop...origin/master
 ```
 
-- `develop` current: branch off it.
+- `develop` current: use it as the root of the epic integration branch.
 - `develop` **behind** the active trunk: **stop and ask.**
-
-```bash
-git checkout develop
-git pull --ff-only origin develop
-git checkout -b feature/<n>-<short-slug>
-```
 
 **Cut from `origin/<base>`, not from a dirty local trunk.** Check branch-name collisions on
 `git branch -r`.
 
-| Issue | Branch | Cut from | Merges back to |
+| Issue | Branch | Cut from | PR base |
 | --- | --- | --- | --- |
-| Feature, task, chore | `feature/<n>-<slug>` | `develop` | `develop` |
-| Bug (not in production) | `bugfix/<n>-<slug>` | `develop` | `develop` |
+| Epic leaf (has parent) | `wbs/<wbs-id>-<slug>` | epic `feature/<epic-n>-…` | epic `feature/<epic-n>-…` |
+| Standalone feature/chore | `feature/<n>-<slug>` | `develop` | `develop` |
+| Standalone bug (not prod) | `bugfix/<n>-<slug>` | `develop` | `develop` |
 | Production emergency | `hotfix/<n>-<slug>` | `main` | `main` **and** `develop` |
 
-Use `feature/`, never `feat/`. Hotfixes need an explicit human call. Never commit to `main`,
-`master`, or `develop`.
+Use `feature/` for epic integration and standalone features, never `feat/`. Use `wbs/` for every
+leaf under an epic. Never commit to `main`, `master`, `develop`, or the epic `feature/` branch
+while doing leaf work.
 
-**Multi-repo.** If the issue or epic names another repository, do not pretend one `develop`
-covers it. State which remotes you will touch, which bases, and how PRs will link, or ask.
+**Multi-repo.** If the issue or epic names another repository, do not pretend one integration
+branch covers it. State which remotes you will touch, which bases, and how PRs will link, or ask.
 
 Build what the issue's acceptance criteria describe. Match surrounding code for naming and
 structure. Follow `reference/implementation.md`: minimal comments and docstrings, no copied
@@ -256,17 +265,25 @@ honest miss beats a lying checklist.
 
 ## Step 7: Open the PR + In review
 
-Bring the branch up to date, push, open the PR. Follow `reference/pr.md` (body template and
-**post-create audit**).
+Bring the branch up to date with **its PR base** (epic `feature/…` for leaves, `develop` for
+standalone), push, open the PR. Follow `reference/pr.md` (body template and **post-create audit**).
 
 ```bash
-git fetch origin develop
-git rebase origin/develop        # or merge, if that is the repo convention
-git push -u origin feature/<n>-<slug>
-gh pr create --base develop --title "..." --body-file <file>
+# Epic leaf (default when parent exists):
+git fetch origin feature/<epic-n>-<slug>
+git rebase origin/feature/<epic-n>-<slug>    # or merge, if that is the repo convention
+git push -u origin wbs/<wbs-id>-<slug>
+gh pr create --base feature/<epic-n>-<slug> --title "[<wbs-id>] ..." --body-file <file>
+
+# Standalone only:
+# gh pr create --base develop ...
+
+# Hotfix only (after asking):
+# gh pr create --base main ...  (+ second PR into develop)
 ```
 
-**`--base develop` is not optional** (hotfix -> `main`, plus a second PR into `develop`).
+**Leaf `--base` must be the epic integration branch**, not `develop`. Retarget if you got it wrong.
+`--base develop` is correct only for standalone work packages and for the eventual epic-landing PR.
 
 Then move board status **In progress -> In review**. Comment on the issue with the PR URL.
 
@@ -296,18 +313,20 @@ Use AskUserQuestion. Do not roll into the next issue unasked.
 ## The branch + status lifecycle
 
 ```
-Step 0   prune merged PRs -> board Done; delete branches
+Step 0   prune merged PRs -> board Done; delete wbs/ (and epic feature/ after epic lands)
 Step 1   pick + ensure board Ready
-Step 2   load parent epic (context + flow)
+Step 2   load parent epic (context + flow + integration branch name)
 Step 3   claim -> board In progress
-Step 5   branch from develop; implement (see implementation.md)
+Step 5   ensure epic feature/<epic-n>-…; cut wbs/<id>-…; implement (branching.md)
 Step 6   verify ACs with evidence
-Step 7   PR --base develop -> board In review
+Step 7   PR --base feature/<epic-n>-… -> board In review
 Step 8   stop. Awaiting review.
    |
-   |     (human reviews and merges. Not you.)
+   |     (human merges leaf into epic branch. Not you.)
    v
-Step 0   of the NEXT run: board Done; branch deleted
+Step 0   of a later run: leaf Done; wbs/ branch deleted
+   …
+   (when epic is ready: one PR feature/<epic-n>-… -> develop; human merges)
 ```
 
 ## Hard rules
@@ -320,8 +339,10 @@ Step 0   of the NEXT run: board Done; branch deleted
 - **Never work an issue with no acceptance criteria** or missing predecessors / WBS id when
   required. Send it to `/plan-work`.
 - **Never start a blocked issue** or a lockstep half without a ships-with plan.
-- **Never commit to `main`, `master`, or `develop`.**
-- **Never open a PR without `--base develop`** (hotfixes excepted, and hotfixes need asking).
+- **Never commit to `main`, `master`, `develop`, or the epic `feature/` branch** during leaf work.
+- **Never open an epic-leaf PR with `--base develop`.** Base is the epic integration branch.
+  (`--base develop` is only for standalone work or the epic-landing PR.)
+- **Never commit leaf work on the epic `feature/` branch.** Use `wbs/<wbs-id>-<slug>`.
 - **Never `git stash`, reset, or discard someone else's uncommitted work.**
 - **Never discard your own uncommitted work via checkout toggles.** Commit first.
 - **Never run a DB write without proving which database the app hits.**

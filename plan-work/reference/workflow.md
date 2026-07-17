@@ -183,15 +183,18 @@ Then turn the tree into GitHub — follow [shipping.md](shipping.md) exactly, in
 **post-create audit**:
 
 - The **summary table** goes on the epic (branch → issues). No leaf checklist as hierarchy.
+- The epic body names the **Integration branch** (`feature/<epic-n>-<slug>`).
 - **One native sub-issue per work package**, titled `[<WBS id>] <name>`. Each carries its own
   acceptance criteria, size when required, `Depends on <WBS id>` or `(none)`, and `Blocked by #N`
   for every hard predecessor.
 - The parent becomes a container. It gets closed by its children **and** its own acceptance
-  criteria (owned by the integration leaf), not by its own PR.
+  criteria (owned by the integration leaf), not by its own leaf PR. Its git land is the
+  `feature/…` → `develop` PR when ready.
 - **No assignees and no workflow labels** at create time.
 
-If the tree came out with only two or three leaves and the whole thing is under 80 hours, do not
-open sub-issues. Keep it as one issue with a checklist. Match the ceremony to the size.
+If the tree came out with only two or three leaves and the whole thing is under 80 hours, treat
+it as a **work package** (ceremony tier): one issue with AC, no WBS theatre, PR into `develop`.
+Do not open a fake epic with a body checklist. Match the ceremony to the size.
 
 Anything in `Out of scope` that is real work gets opened as its own issue now and linked, **not**
 parented. Follow-ups may be thin (problem + worth-doing-when) and labeled so they are not Ready.
@@ -206,6 +209,15 @@ on the board. Do not invent a conflicting sequence that ignores open blockers.
 `/plan-work` leaves issues **without** workflow status (no Ready / In progress labels at create).
 **`/do-work` owns the board transitions:** ensure Ready → In progress on claim → In review when
 the PR opens → Done after merge. See the do-work `reference/status.md`.
+
+At ship time, `/plan-work` **does** set native issue meta when available: **Type**, **Priority**
+(and Effort), and **Relationships** (`blocked_by`). See [issue-meta.md](issue-meta.md).
+
+**Git isolation (epic integration branch).** Every epic ships with a named
+`feature/<epic-n>-<slug>` integration branch in the epic body. Leaf work uses
+`wbs/<wbs-id>-<slug>` branches and merges into that feature branch. `develop` receives one PR when
+the epic is ready to land. Standalone work packages (no epic) still PR into `develop`. Full rules:
+do-work `reference/branching.md`.
 
 Set on each sub-issue when humans triage: **Priority**, **Size**, **Iteration**. Assignees and
 Status are claimed/moved by whoever picks the leaf up (human or `/do-work`). Do not assign at

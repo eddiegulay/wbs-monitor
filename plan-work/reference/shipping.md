@@ -1,11 +1,13 @@
 # Shipping the plan
 
 How a WBS becomes issues. Read this at the "Ship it" step, after the user has approved the plan.
+Also read [issue-meta.md](issue-meta.md) before create: **Type**, **Priority** / issue fields, and
+**Relationships** (`blocked_by`) are part of a complete ship, not optional polish.
 
 **Creating issues is not the finish line.** The finish line is a backlog that passes the
 post-create audit. A brilliant plan shipped as a markdown checklist with no `[WBS id]` titles,
-no `Depends on` / `Blocked by` predecessors, and everyone pre-assigned is a failed ship — fix it
-before you stop.
+no `Depends on` / `Blocked by` predecessors, empty Type/Priority/Relationships where the org
+supports them, and everyone pre-assigned is a failed ship — fix it before you stop.
 
 The output is always three tiers:
 
@@ -37,6 +39,9 @@ Do not guess label names — `gh label list` first and match what the repo alrea
 conventions are `epic` / `task` / `follow-up`, but `type:feature` / `type:task` exist too. Add a
 kind label (`bug`, `enhancement`, `tech-debt`) where it is clear from the finding.
 
+**Prefer native Type over encoding kind only as a label.** See [issue-meta.md](issue-meta.md).
+Keep labels for search/filters the org already relies on; do not skip Type because a label exists.
+
 **On create, only type/kind/area labels.** Never apply workflow or status labels
 (`in-progress`, `in-review`, `ready`, `done`, …). Those are board state. Applying them at plan
 time makes the queue look mid-flight when nothing has started.
@@ -53,16 +58,31 @@ In this order:
 
 1. One paragraph: what this is, and a sentence stating that the work **extends** what exists and
    rebuilds none of it. (If the survey found nothing exists, say that instead.)
-2. **Work breakdown at a glance** — the summary table, immediately below the intro, before any
-   other section. It is the first thing a reader sees.
-3. **Why** (large epic), **Outcome**, and **Acceptance criteria** for the whole scope. Name the
+2. **Integration branch** — named git branch for the epic. Leaf PRs merge here; `develop` stays
+   clean until the epic lands:
+
+```markdown
+## Integration branch
+
+**Integration branch:** `feature/<epic-n>-<slug>`
+
+Leaf work uses `wbs/<wbs-id>-<slug>` branches. PRs target this integration branch, not `develop`.
+When the epic is ready (integration leaf / human call), one PR lands `feature/<epic-n>-<slug>`
+into `develop`.
+```
+
+   Derive `<slug>` from the epic title. `/do-work` creates the branch from `develop` on first
+   leaf if it does not exist yet; the name in the epic body is the source of truth.
+3. **Work breakdown at a glance** — the summary table, immediately below the intro + integration
+   branch, before any other section. It is the first thing a reader sees after how git works.
+4. **Why** (large epic), **Outcome**, and **Acceptance criteria** for the whole scope. Name the
    integration leaf: `Epic does not close until #<n> satisfies parent AC #…`.
-4. **First shippable slice** (large epic): leaf ids + what risk/value that slice lands early.
-5. **Assumptions and constraints** / **Decisions taken** (large epic).
-6. **Risks** beyond blast radius (large epic): deploy order, money paths, cross-repo contracts.
-7. Survey findings: what exists (with `file:line`), live defects found, blast-radius table,
+5. **First shippable slice** (large epic): leaf ids + what risk/value that slice lands early.
+6. **Assumptions and constraints** / **Decisions taken** (large epic).
+7. **Risks** beyond blast radius (large epic): deploy order, money paths, cross-repo contracts.
+8. Survey findings: what exists (with `file:line`), live defects found, blast-radius table,
    survey surprise (or thin-survey admission).
-8. **Dependencies** — per-leaf predecessors using WBS ids, plus the edge rollup with issue
+9. **Dependencies** — per-leaf predecessors using WBS ids, plus the edge rollup with issue
    numbers once known (edit after create if needed):
 
 ```markdown
@@ -75,7 +95,7 @@ In this order:
 | [1.2.1] #199 | 1.1.1 | #196 |
 ```
 
-9. Out of scope, each item linked to its follow-up issue.
+10. Out of scope, each item linked to its follow-up issue.
 
 The summary table maps **branch → its issues**, one row per branch:
 
@@ -149,29 +169,35 @@ No fake AC. No parent. Label as follow-up / needs-breakdown.
 ## Sequence
 
 Create the epic first (you need its number), then the work packages, then the follow-ups, then
-link native sub-issues, then write `Blocked by #N` (now that numbers exist), then edit the
-summary table and dependency section into the epic.
+link native sub-issues, then write `Blocked by #N` **and** native Relationships, then set Type /
+Priority (and Effort if present), then edit the summary table and dependency section into the
+epic.
 
 ```bash
-# 0. labels that exist
+# 0. labels + issue meta discovery (see issue-meta.md)
 gh label list
+gh api "orgs/$OWNER/issue-types" --jq '.[].name'
+gh api "orgs/$OWNER/issue-fields" --jq '.[] | {id,name,options:[.options[]?.name]}'
 
-# 1. epic — type/kind only, no assignee, no workflow labels
-gh issue create --title "..." --body-file epic.md --label epic
+# 1. epic — Type set via API; kind label ok; no assignee; no workflow labels
+gh api --method POST "repos/$REPO/issues" \
+  -f title='...' -f body="$(cat epic.md)" -f type='Feature' -f labels[]='epic'
+# (or gh issue create then PATCH type)
 
 # 2. one per work package — title MUST be [WBS-id] name
-#    body: ### Acceptance criteria, ### Predecessors (Depends on … or (none)),
-#    ### Blocked by (fill numbers after all creates)
-gh issue create --title "[1.2.3] <deliverable name>" --body-file 123.md --label task
+#    body: ### Acceptance criteria, ### Predecessors, ### Blocked by (numbers after creates)
+#    Type: Task (or Bug). Prefer REST create with -f type=
+gh api --method POST "repos/$REPO/issues" \
+  -f title='[1.2.3] <deliverable name>' -f body="$(cat 123.md)" -f type='Task' -f labels[]='task'
 
-# 3. one per out-of-scope item — NOT parented
-gh issue create --title "..." --body-file fu.md --label follow-up
-
+# 3. one per out-of-scope item — NOT parented; Type Task + follow-up label; Priority Low
 # 4. link native sub-issues (script below) — work packages only
-# 5. map WBS id -> issue number; gh issue edit leaves to set Blocked by #N
-#    (Depends on <WBS id> was already in the body at create time)
-# 6. gh issue edit on epic to finalize summary table + dependency section
-# 7. run the post-create audit — fail-closed
+# 5. map WBS id -> issue number + REST id
+#    - gh issue edit / body edit: Blocked by #N
+#    - POST repos/$REPO/issues/$N/dependencies/blocked_by -F issue_id=BLOCKER_REST_ID
+#    - POST repos/$REPO/issues/$N/issue-field-values for Priority (+ Effort if sized)
+# 6. gh issue edit on epic to finalize summary table + dependency section + Integration branch
+# 7. run the post-create audit (shipping + issue-meta) — fail-closed
 ```
 
 **Title format is mandatory:** `[1.2.3] <deliverable name>`. The bracketed WBS id is the
@@ -263,20 +289,26 @@ Checks:
 2. **Every leaf number** appears in that sub-issue list; **no follow-up number** does.
 3. **Epic body** contains `Work breakdown at a glance` and a table row per branch (not a leaf
    checklist as the hierarchy).
-4. **Epic body** names the integration close rule (`Epic does not close until`).
-5. **Every leaf** body contains `### Acceptance criteria` (or `Acceptance criteria`).
-6. **Every leaf title** matches `^\[\d+(\.\d+)*\] ` (WBS reference number prefix).
-7. **Every leaf** body has `### Predecessors` with either `Depends on <WBS id>` or
+4. **Epic body** contains `**Integration branch:** \`feature/…\`` (or equivalent) naming the git
+   branch leaf PRs will target.
+5. **Epic body** names the integration close rule (`Epic does not close until`).
+6. **Every leaf** body contains `### Acceptance criteria` (or `Acceptance criteria`).
+7. **Every leaf title** matches `^\[\d+(\.\d+)*\] ` (WBS reference number prefix).
+8. **Every leaf** body has `### Predecessors` with either `Depends on <WBS id>` or
    `Depends on: (none)` / `(none)`. Missing section = fail.
-8. **Every hard predecessor** also appears as `Blocked by #N` on that leaf (skip only when
+9. **Every hard predecessor** also appears as `Blocked by #N` on that leaf (skip only when
    `(none)`). Cross-check: for each `Depends on 1.2.3`, the corresponding issue number's title
    starts with `[1.2.3]` and appears in `Blocked by`.
-9. **No new leaf or epic is assigned**:
+10. **No new leaf or epic is assigned**:
    `gh issue view N --json assignees -q '.assignees|length'` → `0` for each shipped issue.
-10. **No workflow labels** on shipped issues (`in-progress`, `in-review`, `ready`, …). Type/kind
+11. **No workflow labels** on shipped issues (`in-progress`, `in-review`, `ready`, …). Type/kind
     only — compare against what you intended to apply.
-11. **Large-epic extras** (if that tier): epic body has first shippable slice, assumptions/decisions,
+12. **Large-epic extras** (if that tier): epic body has first shippable slice, assumptions/decisions,
     and each leaf body or title area carries Size S/M/L.
+13. **Issue meta** (when org supports them; see [issue-meta.md](issue-meta.md)):
+    - every shipped issue has `type.name` set
+    - every shipped issue has Priority set (field name match from discovery)
+    - every leaf hard predecessor appears in `.../dependencies/blocked_by` (Relationships)
 
 Print a pass/fail line per check. On any fail: fix, re-run, then stop.
 
@@ -290,6 +322,7 @@ SUBS=$(gh api "repos/$REPO/issues/$EPIC/sub_issues?per_page=100" -q '.[].number'
 echo "sub-issues: $SUBS"
 test "$(gh issue view "$EPIC" --repo "$REPO" --json assignees -q '.assignees|length')" = "0"
 gh issue view "$EPIC" --repo "$REPO" --json body -q .body | grep -q "Work breakdown at a glance"
+gh issue view "$EPIC" --repo "$REPO" --json body -q .body | grep -Eqi 'Integration branch'
 gh issue view "$EPIC" --repo "$REPO" --json body -q .body | grep -q "Epic does not close until"
 echo "$SUBS" | while read -r n; do
   [ -z "$n" ] && continue
