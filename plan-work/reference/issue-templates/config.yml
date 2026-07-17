@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or discussion
+    url: https://github.com/ORG/REPO/discussions/new/choose
+    about: Ask a question or float an idea here first. Once it turns into work, open a Feature or Task issue.

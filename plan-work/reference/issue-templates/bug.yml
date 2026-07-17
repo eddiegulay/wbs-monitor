@@ -1,0 +1,132 @@
+name: Bug report
+description: Something is broken or behaving incorrectly
+title: "[Bug] "
+labels: ["type:bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill this in as if the person fixing it has never seen the feature before.
+        Keep everything high level. No code in this issue, that belongs in the PR.
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Before filing
+      options:
+        - label: I searched existing issues and this is not a duplicate
+          required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: One or two sentences. What is broken?
+    validations:
+      required: true
+
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Who is affected and how badly? Customers, internal users, a single account, all sends? Include numbers if you have them.
+    validations:
+      required: true
+
+  - type: textarea
+    id: current
+    attributes:
+      label: Current behavior
+      description: What actually happens today, including any error message or status shown to the user.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should have happened instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps someone else can follow from a clean state. Say so explicitly if it is intermittent.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Affected areas
+      description: Best guess is fine, triage will correct it.
+      options:
+        - label: Backend API
+        - label: Worker / background jobs
+        - label: Frontend
+        - label: Database / migrations
+        - label: Provider integration (Meta, Infobip, Beem, ...)
+        - label: Infrastructure / deployment
+        - label: Docs
+        - label: Not sure
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Where this was seen.
+      value: |
+        Environment (prod / staging / local):
+        Version or commit:
+        Device / browser (if frontend):
+        Account or org ID (if specific):
+    validations:
+      required: true
+
+  - type: textarea
+    id: blast_radius
+    attributes:
+      label: What else is affected
+      description: |
+        Fill this in once the cause is known. Leave it blank when filing if you do not know yet.
+        A fix has a blast radius too. Is the same broken code path used elsewhere? Is there data already written in the wrong shape, which means a backfill? Who else calls the thing you are about to change?
+      placeholder: |
+        Same bug reachable from:
+        Existing bad data:
+        Other callers of the code being changed:
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Observable outcomes that prove the bug is gone. Write them so a reviewer can check each one without reading the diff. Include the data cleanup if there is bad data, since a code fix alone leaves the existing rows broken.
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Proposed priority
+      description: Triage confirms or changes this.
+      options:
+        - "P0 - Critical, blocking"
+        - "P1 - High"
+        - "P2 - Medium"
+        - "P3 - Low"
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Logs, screenshots, links
+      description: Stack traces, request IDs, message log rows, related issues or PRs.

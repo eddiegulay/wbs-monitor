@@ -1,0 +1,76 @@
+# Pick: queue filters
+
+Read this at Step 1. **Every filter runs even when the user passed an issue number.**
+
+## Filters (in order)
+
+### 1. Eligible
+
+- State: open
+- **Unassigned** (or assigned only to you from a crashed run you are explicitly resuming)
+- No **open** PR already referencing it (`gh pr list --search "linked:#N" --state open` or check
+  timeline / `development` status)
+- **Not an epic container.** If it has native sub-issues, it is not a work package; pick a child
+  or send the epic to `/plan-work` if children are missing
+- **Not a planning leftover:** skip labels `follow-up`, `needs-breakdown`, `needs-triage` (match
+  whatever the repo actually uses; run `gh label list` first)
+
+Assignment is the claim mechanism. If someone else holds it, it is not yours.
+
+### 2. Ready (definition of ready for execution)
+
+All must hold:
+
+1. **Acceptance criteria** present in the body (a real list, not an empty template).
+2. **Predecessors declared:** a `### Predecessors` / `Depends on` section with either
+   `Depends on <WBS id>` / `Depends on a, b` or explicit `(none)` / `Depends on: (none)`.
+   **Missing section means not ready** (send to `/plan-work`). Do not treat silence as unblocked.
+3. **WBS id in title** for work packages: title matches `^\[\d+(\.\d+)*\] ` e.g. `[1.2.3] …`.
+   Standalone non-WBS chores may skip this only if there is no parent epic; if it has a parent
+   epic, require the prefix.
+4. Enough context that someone cold could execute (paths, AC). If the body is a stub, not ready.
+
+Failing Ready goes to Step 1b (`/plan-work`), not improvisation.
+
+### 3. Unblocked
+
+Parse the body for:
+
+- `Blocked by #N` (every match)
+- `Depends on <WBS id>` (every id; ignore `(none)`)
+
+A predecessor blocks this leaf while that predecessor issue is **still open**.
+
+**Resolving `Depends on 1.2.3`:**
+
+1. Identify this leaf's **parent epic** (native parent or `Part of #N` / `Parent: #N`).
+2. List that epic's native sub-issues (or issues that declare the same parent).
+3. Find the child whose title starts with `[1.2.3]` (exact id prefix, then space or end).
+4. If **zero** matches: stop; plan is broken; comment and ask (do not pick a same-id leaf from
+   another epic).
+5. If **multiple** matches inside the epic: stop and ask.
+
+Also honour `Blocked by #N` even when WBS resolve fails; numbers are authoritative once present.
+
+**Same-release / ships-with.** If the body or epic says this leaf must ship with another and the
+partner is not done and you do not have an agreed dual-PR plan, treat as blocked for solo pick
+(see `epic-context.md`).
+
+**Cycles.** If A depends on B and B depends on A with both open, do not pick either; comment on
+both and ask.
+
+## Sort (among issues that passed filters)
+
+1. Still never pick a blocked issue (already filtered).
+2. Prefer leaves on the parent epic's **first shippable slice** when that set is named and any of
+   them are eligible.
+3. Within one epic: ascending **WBS id** (`[1.1.1]` before `[1.1.2]` before `[1.2.1]`).
+4. Across epics: do **not** sort by bare WBS id globally (ids collide). Prefer higher **priority**
+   label (`URGENT`, `P0`..`P3`) or ask which epic to drain.
+5. Priority as final tiebreak inside the same epic.
+
+## Report
+
+State: picked `#N [WBS] title`, parent epic `#E`, predecessors (none or list + open/closed),
+why others were skipped (blocked / no AC / assigned / follow-up / WIP). A silent pick is
+unauditable.

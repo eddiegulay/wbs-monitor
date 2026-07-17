@@ -1,0 +1,120 @@
+name: Task / Chore
+description: Maintenance, refactor, infra, docs, or any work with no user-facing behavior change
+title: "[Task] "
+labels: ["type:task", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this for work that does not change what a user sees. If it does change behavior,
+        file it as a Feature instead.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: One or two sentences. What needs to be done?
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context / Motivation
+      description: Why now? What breaks, slows down, or stays risky if we skip it?
+    validations:
+      required: true
+
+  - type: textarea
+    id: existing
+    attributes:
+      label: What already exists
+      description: |
+        Open the codebase. Do not fill this in from memory.
+        What is already there that this touches, overlaps with, or duplicates? Name files and paths.
+    validations:
+      required: true
+
+  - type: textarea
+    id: blast_radius
+    attributes:
+      label: What gets touched, and what depends on it
+      description: |
+        Existing surfaces this will change, and who else calls or reads them. Include existing data left in the old shape, which means a backfill.
+        For a refactor this field IS the work. Every consumer listed here must appear in the outline below or in Out of scope.
+      placeholder: |
+        Changed:
+        Other callers / readers / consumers:
+        Existing data affected:
+    validations:
+      required: true
+
+  - type: textarea
+    id: approach
+    attributes:
+      label: Implementation outline
+      description: |
+        A breakdown of the deliverables, not the actions. Name what will be true when this is done. See project-management/wbs.md. No code.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: nongoals
+    attributes:
+      label: Out of scope
+      description: What this task does not touch. Especially important for refactors.
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How we know it is done. For a refactor this usually means behavior is unchanged and something specific is now true, for example "no call site reads details.placeholders directly".
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Affected areas
+      options:
+        - label: Backend API
+        - label: Worker / background jobs
+        - label: Frontend
+        - label: Database / migrations
+        - label: Provider integration (Meta, Infobip, Beem, ...)
+        - label: Infrastructure / deployment
+        - label: Docs
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: |
+        Hard predecessors only. Use "Depends on 1.1.1" (WBS id) and "Blocked by #123" (issue number).
+        Roots say "Depends on: (none)". Soft preferences stay on the board.
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Proposed priority
+      description: Triage confirms or changes this.
+      options:
+        - "P0 - Critical, blocking"
+        - "P1 - High"
+        - "P2 - Medium"
+        - "P3 - Low"
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: Links, logs, related issues or PRs.

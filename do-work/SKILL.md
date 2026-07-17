@@ -1,0 +1,338 @@
+---
+name: do-work
+description: "Pick up the next ready issue and work it under gitflow: load the parent epic for context, claim it, move board status through Ready to In progress to In review, re-verify the plan against the current code, branch off develop, implement it, check it against its acceptance criteria, and open a PR into develop. Prunes branches whose PRs have merged. Takes an issue number, or picks the next unblocked issue itself. Use when asked to work on, pick up, start, or implement an issue, or to work through a backlog. Never closes its own issue and never merges its own PR."
+argument-hint: "[issue number] (omit to pick the next ready issue)"
+allowed-tools:
+  - Read
+  - Write
+  - Edit
+  - Glob
+  - Grep
+  - Bash
+  - Agent
+  - AskUserQuestion
+  - Skill
+  - TaskCreate
+  - TaskUpdate
+---
+
+# Do work
+
+Take a ready issue and turn it into a PR someone can review.
+
+This is the execution half of the pair. `/plan-work` turns an ask into workable items. `/do-work`
+consumes them. If an issue is not workable, this skill does not improvise: it sends it back to
+planning.
+
+**The queue is a query, not a file.** There is no local state, no cached list. Every run derives
+the next task by querying GitHub fresh. Humans and agents therefore always see the same queue,
+and a dead run leaves nothing to repair.
+
+**Progress is visible on the board.** Every run moves the issue through canonical statuses
+(`Backlog` -> `Ready` -> `In progress` -> `In review` -> `Done`) via the repo's Project Status
+field (preferred) or workflow labels. See `reference/status.md`. Planning creates issues
+unassigned and without workflow state; **this skill owns the status transitions.**
+
+**Implementation standards** (comments, docstrings, reuse, coupling) are in
+`reference/implementation.md`. Follow them on every change. Do not use em dashes (`—`) or en
+dashes (`–`) in code, comments, docstrings, commit messages, PR bodies, or issue comments; use
+commas, colons, parentheses, or periods instead.
+
+Full rules for picking, epic context, status, and the PR audit live under `reference/`. Read
+`reference/pick.md` before Step 1, `reference/epic-context.md` before you build,
+`reference/status.md` before any status change, `reference/implementation.md` before you write
+code, and `reference/pr.md` before opening a PR.
+
+## Step 0: Preflight
+
+Before touching anything.
+
+**The working tree must be clean.** If it is dirty, **stop and ask**. Do not stash, do not reset,
+do not discard. Someone else's uncommitted work is not yours to move, and a stash is not a safe
+place to put it: stashes collide and get lost.
+
+**Sync and prune:**
+
+```bash
+git fetch --all --prune
+```
+
+**Establish the gitflow topology** for this repo (do not assume it, check):
+
+```bash
+git branch -r          # is there a develop? a master as well as a main?
+```
+
+**Discover how this repo tracks board status** (once per run). See `reference/status.md`:
+
+```bash
+gh label list
+# If the org/repo uses Projects V2, find the Status field
+# (Backlog / Ready / In progress / In review / Done)
+```
+
+**Clean up finished branches from previous runs** (branch close-out lives at the *start* of a run):
+
+```bash
+gh pr list --state merged --author @me --limit 20 --json number,headRefName,closingIssuesReferences
+```
+
+For each merged PR:
+
+1. Move linked issues to **Done** on the board (status field / labels) if not already. Do **not**
+   `gh issue close` yourself if GitHub already closed them via `Closes #N`. If they are still open
+   after merge, comment and ask; do not silently close.
+2. Delete the local branch and the remote branch if it still exists. Report what you cleaned.
+
+If `delete-branch-on-merge` is off for the repo, say so and offer to turn it on:
+
+```bash
+gh repo view --json deleteBranchOnMerge -q .deleteBranchOnMerge
+gh repo edit --delete-branch-on-merge          # only with the human's agreement
+```
+
+**WIP cap.** Count your open, unmerged PRs targeting the integration branch. If you already have
+**2+** awaiting review, **ask** before picking another issue. Review is the quality gate; flooding
+it defeats the process.
+
+## Step 1: Pick
+
+If given an issue number, **still run every Ready / Unblocked / Eligible check below.** Do not
+skip to Claim. On failure: report why, do not claim, offer `/plan-work` or a different issue.
+
+Otherwise, pick. Fetch open issues (raise the limit or filter by label/milestone if the repo is
+large; `limit 100` is a starting point, not a guarantee):
+
+```bash
+gh issue list --state open --limit 100 \
+  --json number,title,body,labels,assignees,url
+```
+
+Apply the filters in `reference/pick.md`, in order: **Eligible -> Ready -> Unblocked**, then sort
+(dependency order, then first-shippable-slice preference inside an epic, then WBS id within that
+epic, then priority).
+
+Report what you picked and, briefly, what you passed over and why. A silent pick is unauditable.
+
+### Step 1b: not ready
+
+No acceptance criteria, missing predecessors section, missing `[WBS id]` title on a work package,
+or an epic filed as if it were a leaf means a planning problem.
+
+Invoke `/plan-work <number>` on it. That skill surveys, decomposes, and **asks the human before
+creating anything**. Once workable sub-issues exist, resume Step 1.
+
+Do not work an unplanned issue by inferring what it probably meant.
+
+### Step 1c: ensure Ready on the board
+
+Before claiming, the issue must show **Ready** on the board (see `reference/status.md`).
+
+- If it is `Backlog` / `Ideas` / unset but passes Ready filters, move it to **Ready**, then continue.
+- If it is already `In progress` or `In review` and assigned to someone else, it is not eligible.
+- If it is already `In progress` and assigned to you from a crashed run, confirm with the human
+  whether to resume or release.
+
+## Step 2: Load the parent epic (before claim)
+
+**Do this before claiming and before writing code.** A leaf without epic context is how Decisions
+and Out of scope get violated.
+
+Resolve the parent (native sub-issue parent, or `Parent: #N` / `Part of #N` in the body). Then
+read the epic fully. Follow `reference/epic-context.md`.
+
+You must be able to state, before claiming:
+
+1. **Primary outcome** and epic-level acceptance criteria
+2. **Decisions / assumptions** that bind this leaf
+3. **Out of scope** (binding; do not expand into it)
+4. **Where this leaf sits in the flow**: predecessors, what it unblocks, first shippable slice,
+   integration leaf / ships-with constraints
+5. **Blast-radius notes** on the epic that still apply
+
+If there is no parent (true standalone work package), say so and continue with the issue alone.
+
+If the epic context contradicts the leaf (or the leaf is orphaned from a checklist epic with no
+native parent), **stop and ask**. Do not guess.
+
+## Step 3: Claim + In progress
+
+```bash
+gh issue edit <n> --add-assignee @me
+```
+
+Then move board status **Ready -> In progress** (`reference/status.md`).
+
+Comment on the issue: starting work, chosen base branch, and one line on which epic outcome this
+serves. Claim before working, not after. It is what stops two runs colliding.
+
+**Abort hygiene.** On any stop after claim (stale plan, blocked mid-flight, user abort, cannot
+meet an AC): **unassign yourself**, move status back to **Ready** (or **Backlog** if it must
+return to planning), and comment why. A claimed-and-abandoned issue bricks the queue.
+
+## Step 4: Re-verify the plan against the current code
+
+**Do not skip this. It is cheap and it catches the worst failure mode.**
+
+The issue's "What already exists" / "What gets touched" sections are claims about the codebase
+made at planning time. Code moves. Someone may have already done this. Re-check against the epic
+Decisions too: the leaf may be fine while the approach violates an epic constraint.
+
+Open the files the issue names. Confirm they exist and still say what the issue thinks they say.
+
+- **The issue is stale** (work already done, file gone, code no longer matches): **stop**. Report,
+  comment, unassign, status -> Ready or Backlog per abort hygiene. Do not improvise a new plan.
+- **The issue holds up**: continue.
+
+## Step 5: Branch, under gitflow
+
+One issue, one branch, one PR, unless `reference/epic-context.md` says this leaf **ships with**
+another (lockstep). Then stop and ask: one PR, stacked PRs, or defer.
+
+**Branch off `develop`, not off `main`.** Measure that `develop` is actually the trunk. Names lie:
+
+```bash
+git fetch --all --prune
+git log -1 --format="%h %ad %s" --date=short origin/develop origin/main origin/master
+git rev-list --left-right --count origin/develop...origin/master
+```
+
+- `develop` current: branch off it.
+- `develop` **behind** the active trunk: **stop and ask.**
+
+```bash
+git checkout develop
+git pull --ff-only origin develop
+git checkout -b feature/<n>-<short-slug>
+```
+
+**Cut from `origin/<base>`, not from a dirty local trunk.** Check branch-name collisions on
+`git branch -r`.
+
+| Issue | Branch | Cut from | Merges back to |
+| --- | --- | --- | --- |
+| Feature, task, chore | `feature/<n>-<slug>` | `develop` | `develop` |
+| Bug (not in production) | `bugfix/<n>-<slug>` | `develop` | `develop` |
+| Production emergency | `hotfix/<n>-<slug>` | `main` | `main` **and** `develop` |
+
+Use `feature/`, never `feat/`. Hotfixes need an explicit human call. Never commit to `main`,
+`master`, or `develop`.
+
+**Multi-repo.** If the issue or epic names another repository, do not pretend one `develop`
+covers it. State which remotes you will touch, which bases, and how PRs will link, or ask.
+
+Build what the issue's acceptance criteria describe. Match surrounding code for naming and
+structure. Follow `reference/implementation.md`: minimal comments and docstrings, no copied
+logic, no new coupling you would regret at scale.
+
+**Scope discipline.** Mid-flight discovery has exactly two legal moves:
+
+1. Genuinely part of this deliverable and missed: add it, say so in the PR.
+2. Not part of it: open a linked issue. Do not grow the diff.
+
+### Blast radius (outside the working tree)
+
+Read before any migration, control run, or push.
+
+- **Never trust a DB URL you set.** Print the DSN the *app* resolves and assert on it. Use a
+  throwaway DB. Test upgrade and downgrade.
+- **Commit before toggling files** for control runs. Never `git stash`.
+- **Never move shared branches** without explicit agreement. Know what CI/deploy a push triggers.
+- Baseline global counts and failing tests against `origin/<base>` before claiming ownership of
+  failures.
+
+## Step 6: Verify against the criteria
+
+Go through the acceptance criteria **one at a time** and exercise each one.
+
+Prefer the **running system** when the AC implies end-to-end behaviour. For pure model / library
+leaves, unit or contract tests named by the AC are enough; do not fake an E2E run. If the issue
+lists specific test files, run them.
+
+For each criterion, record **what you did and what you observed**. That evidence goes in the PR.
+
+If a criterion **cannot** be met: stop, do not tick it, abort hygiene (unassign + status). An
+honest miss beats a lying checklist.
+
+## Step 7: Open the PR + In review
+
+Bring the branch up to date, push, open the PR. Follow `reference/pr.md` (body template and
+**post-create audit**).
+
+```bash
+git fetch origin develop
+git rebase origin/develop        # or merge, if that is the repo convention
+git push -u origin feature/<n>-<slug>
+gh pr create --base develop --title "..." --body-file <file>
+```
+
+**`--base develop` is not optional** (hotfix -> `main`, plus a second PR into `develop`).
+
+Then move board status **In progress -> In review**. Comment on the issue with the PR URL.
+
+Confirm:
+
+```bash
+gh pr view --json baseRefName,headRefName,url
+```
+
+Run the PR audit in `reference/pr.md`. Fail-closed: fix before you report done.
+
+## Step 8: Stop, report, and offer the next
+
+**You do not close the issue. You do not merge the PR.** Ever.
+
+`Done` on the board happens when the PR is merged (Step 0 of a later run) or a human moves it.
+Your terminal state is **PR open, issue In review, awaiting review**.
+
+Report: epic outcome this served, what you built, AC evidence, status transitions you made,
+anything you could not verify, anything you opened.
+
+Re-run pick filters for what is next (your PR may not unblock others until merge). **Ask** whether
+to continue. Show the next issue, note the unreviewed PR, respect the WIP cap.
+
+Use AskUserQuestion. Do not roll into the next issue unasked.
+
+## The branch + status lifecycle
+
+```
+Step 0   prune merged PRs -> board Done; delete branches
+Step 1   pick + ensure board Ready
+Step 2   load parent epic (context + flow)
+Step 3   claim -> board In progress
+Step 5   branch from develop; implement (see implementation.md)
+Step 6   verify ACs with evidence
+Step 7   PR --base develop -> board In review
+Step 8   stop. Awaiting review.
+   |
+   |     (human reviews and merges. Not you.)
+   v
+Step 0   of the NEXT run: board Done; branch deleted
+```
+
+## Hard rules
+
+- **Never close an issue. Never merge a PR.** Review is someone else's job.
+- **Never skip Ready / Unblocked filters** because a number was passed in.
+- **Never start without loading the parent epic** when one exists.
+- **Never leave board status stale.** Ready on start path; In progress on claim; In review on PR;
+  Done only after merge (Step 0) or by a human.
+- **Never work an issue with no acceptance criteria** or missing predecessors / WBS id when
+  required. Send it to `/plan-work`.
+- **Never start a blocked issue** or a lockstep half without a ships-with plan.
+- **Never commit to `main`, `master`, or `develop`.**
+- **Never open a PR without `--base develop`** (hotfixes excepted, and hotfixes need asking).
+- **Never `git stash`, reset, or discard someone else's uncommitted work.**
+- **Never discard your own uncommitted work via checkout toggles.** Commit first.
+- **Never run a DB write without proving which database the app hits.**
+- **Never move a shared branch** without explicit agreement.
+- **Never grow the diff beyond the issue.** New work is a new issue.
+- **Never tick a criterion you did not verify.**
+- **Never report a green suite you have not baselined** against `origin/<base>`.
+- **Never use em dashes or en dashes** in code, comments, docs, commits, PRs, or issue text.
+- **Never add narrative/commentary comments** or padded docstrings. See `implementation.md`.
+- **Never replicate existing logic** when extension or reuse is possible.
+- **Never introduce avoidable coupling** between modules that should stay independent.
+- **On abort after claim: unassign + fix board status + comment.**
+- **Stop when the plan does not match the code**, or the epic context contradicts the leaf.
+- **Stop when the base branch is not what the skill assumed.** Measure, then ask.
