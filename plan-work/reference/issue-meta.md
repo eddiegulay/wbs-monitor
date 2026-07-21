@@ -8,7 +8,7 @@ substitute for Type or Priority when those fields exist.
 The UI surfaces these under the issue sidebar:
 
 - **Type** (system): Feature / Bug / Task / … (org-configured)
-- **Fields** (org issue fields): typically **Priority**, often **Effort**, dates, …
+- **Fields** (org issue fields): typically **Priority**, often **Effort**, Start / End dates, …
 - **Relationships**: blocked by / blocking (and parent/sub-issue elsewhere)
 
 Body `Depends on <WBS id>` and `Blocked by #N` stay required for `/do-work` parsing and for
@@ -99,8 +99,14 @@ EOF
 If the plan or human named Urgent / P0 / P1, map onto the closest **exact** option name
 (`Urgent`, `High`, …). Do not invent options.
 
-Optional date fields (`Start date`, `Target date`): set only when the plan or human gave dates.
-Do not invent deadlines.
+**Do not set execution date fields while planning**, even when the plan or human names a target:
+
+- Leave `Start date` empty because work has not started.
+- Leave `End date` / `Target date` empty because `/do-work` sets both fields together on claim.
+- Preserve any proposed target in the issue body or milestone so `/do-work` can use it.
+
+Dates are execution state, like In progress and assignment. See `/do-work`
+`reference/dates.md`.
 
 Verify:
 
@@ -152,7 +158,7 @@ Still **do not** set workflow Status (Ready / In progress / …). `/do-work` own
 1. Discover types + fields.
 2. Create epic + leaves + follow-ups (with Type on create or immediate PATCH).
 3. Link native sub-issues.
-4. Set Priority / Effort (and dates if known) on each issue.
+4. Set Priority / Effort on each issue. Leave Start / End date empty.
 5. For each leaf predecessor: body `Blocked by #N` **and** `POST .../dependencies/blocked_by`.
 6. Finalize epic summary table + dependency section.
 7. Run post-create audit including meta checks.
@@ -166,6 +172,7 @@ Alongside `shipping.md` checks:
 3. Every leaf with a hard predecessor has that predecessor in
    `GET .../issues/{n}/dependencies/blocked_by` (numbers match `Blocked by #N`).
 4. No workflow Status set at plan time.
+5. No Start / End date field set at plan time.
 
 Print pass/fail per check. Fail-closed when the API exists and the value is missing; skip with
 an explicit "n/a: issue-fields not enabled" when discovery returned empty/404.

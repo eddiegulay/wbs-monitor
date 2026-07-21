@@ -4,7 +4,12 @@ How we turn a task into a working plan before anyone opens an editor.
 
 A WBS is a decomposition of **scope**, not a schedule and not a task list. It answers "what must
 exist when this is done", broken down until each piece is small enough to estimate and own.
-Sequencing, assignees and dates live on the Project board. Keep them out of the tree.
+Sequencing, assignees and dates live on the Project board. Keep them out of the tree — except
+that hard predecessors on leaves must advance the **customer journey** in series (see below and
+[requirements.md](requirements.md)).
+
+Gate B produces the journey, stories, FRs, and NFRs. The WBS is how those requirements get
+delivered; it does not replace them.
 
 ## The two rules that make a WBS correct
 
@@ -35,9 +40,11 @@ effort and "I thought you were doing that".
 A WBS is a decomposition of the work **remaining**, on the system you **actually have**. It is
 not a decomposition of the feature in the abstract.
 
-So the tree cannot be built before the survey at Gate C (see [workflow.md](workflow.md)). Plan
-from memory and you will invent leaves for things that already exist, miss the callers that
-break, and produce an estimate that is confidently wrong.
+So the tree cannot be built before the survey at Gate C (see [workflow.md](workflow.md)) **or**
+before the journey / FR / NFR spine at Gate B (see [requirements.md](requirements.md)). Plan from
+memory and you will invent leaves for things that already exist, miss the callers that break, and
+produce an estimate that is confidently wrong. Plan without a journey and you will ship subsystems
+while the customer still cannot finish their path.
 
 Three consequences for the tree itself:
 
@@ -75,6 +82,26 @@ condition. It also makes the 100% rule enforceable: you can ask "is every delive
 You cannot meaningfully ask "is every possible action here?"
 
 **Smell test:** if a node name starts with a verb, it is probably an activity. Rename it.
+
+## Journey-shaped sequence
+
+The WBS is still a decomposition of **scope** (deliverables), not a copy of the customer journey
+as node names. Journey stages stay in Gate B. What changes is how you set **predecessors**:
+
+- Completing leaf A then B then C should move the customer through journey stages in order (or
+  unlock the FRs for the next stage), not only unlock "more backend".
+- Prefer predecessor chains that make an early **journey-complete** slice possible — that is the
+  first shippable slice on large epics.
+- Do **not** name nodes "Stage 2: checkout" or "Phase 1". That smuggles a schedule into scope and
+  breaks the deliverable-naming rule.
+- Pure enablers (migrations, shared extractors) may precede a stage; say which FR/stage they
+  unlock.
+- Traceability: every leaf cites the story/FR it serves (or "enables FR-n"); every FR has ≥1 leaf;
+  every binding NFR is owned by a leaf or the integration leaf.
+
+**Smell test:** if the full predecessor chain can complete while the customer's first incomplete
+journey stage is still impossible until the last leaf, the sequence is module-shaped, not
+journey-shaped. Reorder or re-slice.
 
 ## How deep to go
 
@@ -167,17 +194,19 @@ issue body.
 
 ## First shippable slice
 
-On a large epic, name the smallest set of leaves that delivers a real risk reduction or
-user-visible win before the rest lands. Write it as leaf ids + one sentence of value.
+On a large epic, name the smallest set of leaves that delivers the **earliest customer-journey
+win** (or real risk reduction on that path) before the rest lands. Write it as leaf ids + one
+sentence of value tied to a journey stage / FR.
 
 If you cannot name a slice, you have probably merged two primary outcomes into one epic. Prefer
 splitting, or get explicit agreement to a coupled release.
 
 ## Integration leaf
 
-At least one epic-level acceptance criterion must be owned by a specific leaf (parity suite,
-cutover, contract tests). Locally-green children can still fail the outcome; the integration leaf
-is what makes parent close criteria real. Record: "Epic does not close until `<leaf id>` …".
+At least one epic-level acceptance criterion must be owned by a specific leaf (end-to-end journey
+proof, parity suite, cutover, contract tests). Locally-green children can still fail the outcome;
+the integration leaf is what makes parent close criteria real. Record: "Epic does not close until
+`<leaf id>` …".
 
 ## The failure modes to check for
 
@@ -189,11 +218,16 @@ Run the tree against these before you commit to it.
   It is a sign of filling in a template rather than thinking.
 - **Orphan work.** Work attached to a summary node instead of a work package. It means the
   decomposition stopped early and someone is going to improvise.
-- **A schedule in disguise.** If your nodes are "Phase 1, Phase 2, Phase 3" or read as a
-  sequence, you have written a plan, not a decomposition of scope.
+- **A schedule in disguise.** If your nodes are "Phase 1, Phase 2, Phase 3" or journey stage
+  names ("Checkout", "Onboarding"), you have written a plan, not a decomposition of scope.
+  Sequence belongs on `Depends on`; journey belongs in Gate B.
+- **Module-shaped series.** Predecessor chain only unlocks layers while the customer's first
+  incomplete stage stays blocked until the end. Re-slice for an early journey win.
 - **No definition of done per leaf.** Element names are too terse to carry it. Each work
   package needs one line saying what is true when it is complete. That is the acceptance
-  criteria on the sub-issue.
+  criteria on the sub-issue — cite FR/NFR ids where relevant.
+- **Orphan FRs / stories.** An FR with no leaf, or a leaf with no story/FR (and no "enables FR-n"),
+  means Gate B and Gate D disagree.
 - **Two primary outcomes smuggled into one root.** If the epic success story needs "and" between
   unrelated wins, split or name a first shippable slice and a coupled-release decision.
 - **Implicit dependencies.** If leaf B cannot start without A and that is only in someone's head
@@ -285,18 +319,30 @@ Edge rollup:
   1.4.1 <- 1.2.2
   1.4.2 <- 1.2.2, 1.4.1
 
-First shippable slice: 1.1.* + 1.2.2 + 1.4.2 — stops #132000 on named templates before backfill/UI.
+First shippable slice: 1.1.* + 1.2.2 + 1.4.2 — earliest journey win: stops #132000 on named
+templates at Send / Fix-a-failure before backfill/UI.
 
 Out of scope:
   - Header and button parameters. Body params only. (Follow-up: #___)
   - The Infobip importer's own placeholder field.
 ```
 
+Journey / requirements spine this tree serves (from Gate B, abbreviated):
+
+```
+Journey:  Edit template → Send message → Fix a failure
+US-1 / FR-1  Named placeholders stored on save
+US-2 / FR-2  Mismatch rejected before provider
+NFR-1        No provider call on mismatch; positional templates stay compatible
+```
+
 Every leaf is a thing that either exists or does not. Each one can carry its own acceptance
 criteria. `1.3` exists only because of the 100% rule: fixing the code leaves every already-broken
 row still broken, and an activity-oriented list will silently drop that. `1.2.2` exists because
 the same class of bug had already shipped twice from a different direction, so the deliverable is
-not "the fix", it is "the thing that makes the next one impossible".
+not "the fix", it is "the thing that makes the next one impossible". The predecessor series unlocks
+**Send** and **Fix a failure** before the backfill branch — journey-shaped, not "finish data last
+by accident".
 
 The `Out of scope` block is what stops "while we are in here, let's do headers too" from
 happening in the PR review.
@@ -305,6 +351,7 @@ happening in the PR review.
 
 Before you commit to a WBS:
 
+- [ ] Gate B spine exists: customer journey, user stories, FR, NFR (or internal-chore exception).
 - [ ] You opened the codebase. Nothing here was planned from memory.
 - [ ] Nothing in the tree already exists. You searched, and you said where you looked.
 - [ ] Anything close that exists is being extended, not rebuilt alongside.
@@ -315,16 +362,18 @@ Before you commit to a WBS:
 - [ ] Every node is named as a deliverable. No node name starts with a verb.
 - [ ] Every leaf has a coded WBS id; issue titles will be `[id] name`.
 - [ ] Every leaf has `Depends on <WBS id(s)>` or explicit `(none)` — never omitted.
+- [ ] Predecessor series advances the customer journey (early journey win possible); not module-only.
+- [ ] Every FR has ≥1 leaf; every leaf traces to a story/FR or "enables FR-n"; binding NFRs owned.
 - [ ] Edge rollup matches the per-leaf predecessor lines exactly.
 - [ ] Every leaf is estimable and ownable by one person (8 to 80 hours).
-- [ ] Every leaf has a one-line definition of done.
+- [ ] Every leaf has a one-line definition of done (cite FR/NFR where relevant).
 - [ ] Every leaf has Size S/M/L when this is a large epic; every L has a split proposal or reason.
-- [ ] Large epic: first shippable slice is named (leaf ids + value).
-- [ ] An integration leaf owns at least one parent-level acceptance criterion.
+- [ ] Large epic: first shippable slice is named (leaf ids + journey value).
+- [ ] An integration leaf owns at least one parent-level / end-to-end journey acceptance criterion.
 - [ ] One primary outcome (or an explicit coupled-release decision) — not two silent epics.
 - [ ] No single-child parents.
 - [ ] Branch depth matches branch complexity.
 - [ ] Interim work is present: migrations, backfills, updated callers, flags, docs, rollback.
 - [ ] Out of scope is written down, and follow-ups are linked.
-- [ ] Scope structure is not a phase list; sequence is declared via predecessors on each leaf.
+- [ ] Scope structure is not a phase list or journey-stage labels; sequence is via predecessors.
 - [ ] Survey surprise (or thin-survey admission) is recorded.

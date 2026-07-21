@@ -26,6 +26,16 @@ body:
       required: true
 
   - type: textarea
+    id: nonfunctional
+    attributes:
+      label: Non-functional requirements
+      description: |
+        Constraints that bind this chore (safety, rollback, perf, no behavior change, …). Measurable or falsifiable. Skip only if truly none — say so.
+      placeholder: |
+        - NFR-1 (Compat) Observable behavior unchanged for callers of X
+        - NFR-2 (Operability) Rollback = revert migration Y
+
+  - type: textarea
     id: existing
     attributes:
       label: What already exists

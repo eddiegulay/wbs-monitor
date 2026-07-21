@@ -23,11 +23,12 @@ Read the full epic body. Capture:
 | Section | Why you need it |
 | --- | --- |
 | Why / Outcome | What this leaf is in service of |
-| Acceptance criteria (epic) | Especially which **integration leaf** closes the epic |
+| Customer journey / User stories / FR / NFR | Real-world spine; leaf **Serves:** must not contradict |
+| Acceptance criteria (epic) | Especially which **integration leaf** closes the epic; cite FR/NFR |
 | Decisions / assumptions / constraints | Binding; do not violate in the PR |
 | Out of scope | Binding; open a follow-up instead of growing the diff |
 | Work breakdown / summary table | Where this WBS id sits; siblings |
-| Dependencies table | Predecessors and what this leaf unblocks |
+| Dependencies table | Predecessors and what this leaf unblocks; journey stage advanced |
 | First shippable slice | Prefer these when picking; say if this leaf is on/off slice |
 | Blast radius / notes | Cross-repo, billing, flags, landmines |
 | **Integration branch** | Git branch leaves PR into (`feature/<epic-n>-…`); see `branching.md` |
@@ -75,6 +76,7 @@ In your run notes (and briefly in the claim comment), state:
 Epic: #E: <title>
 Integration branch: feature/<epic-n>-<slug>
 Outcome: …
+Journey stage / FR this leaf serves: …
 This leaf: [WBS]: serves branch …; git branch wbs/<wbs-id>-<slug> -> PR into integration branch
 Predecessors: … (all closed / blocked on …)
 Unblocks: …

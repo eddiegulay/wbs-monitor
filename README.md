@@ -10,8 +10,8 @@ They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md`
 
 | Skill | Role |
 | --- | --- |
-| [`plan-work/`](./plan-work/) | Survey the codebase, scope an outcome, build a deliverable WBS, open an epic + native sub-issues with WBS ids, `Depends on`, `Blocked by`, Integration branch, and native GitHub meta (Type, Priority, Relationships) |
-| [`do-work/`](./do-work/) | Load the parent epic, claim a ready leaf, move board status (`Ready` -> `In progress` -> `In review` -> `Done`), cut `wbs/<id>-…` from the epic `feature/…` branch, implement, verify acceptance criteria, open a PR **into the epic branch** (not `develop`). Standalone issues still PR to `develop`. |
+| [`plan-work/`](./plan-work/) | Capture customer journey, user stories, FR/NFR; survey the codebase; build a journey-sequenced deliverable WBS; open an epic + native sub-issues with WBS ids, `Depends on`, `Blocked by`, Integration branch, and native GitHub meta (Type, Priority, Relationships). Leaves Start/End dates empty. |
+| [`do-work/`](./do-work/) | Load the parent epic, claim a ready leaf, set Start/End dates on claim (first WBS claim sets epic Start; last sets epic End), move board status (`Ready` -> `In progress` -> `In review` -> `Done`), cut `wbs/<id>-…` from the epic `feature/…` branch, implement, verify acceptance criteria, open a PR **into the epic branch** (not `develop`). Standalone issues still PR to `develop`. |
 
 Each skill has a `SKILL.md` plus a `reference/` directory. Read those before changing the workflow.
 
@@ -95,8 +95,8 @@ wbs-monitor/
   README.md
   plan-work/
     SKILL.md
-    reference/          # includes issue-meta.md, shipping.md, wbs.md, …
+    reference/          # requirements.md, issue-meta.md, shipping.md, wbs.md, …
   do-work/
     SKILL.md
-    reference/          # includes branching.md, pick.md, pr.md, …
+    reference/          # dates.md, branching.md, pick.md, pr.md, …
 ```

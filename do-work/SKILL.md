@@ -1,6 +1,6 @@
 ---
 name: do-work
-description: "Pick up the next ready issue and work it under gitflow with epic isolation: load the parent epic for context, claim it, move board status through Ready to In progress to In review, re-verify the plan against the current code, ensure the epic feature branch exists, cut a wbs/<id>-<slug> leaf branch from it, implement, and open a PR into the epic branch (not develop). Standalone issues still PR into develop; only the finished epic lands on develop. Prunes branches whose PRs have merged. Takes an issue number, or picks the next unblocked issue itself. Use when asked to work on, pick up, start, or implement an issue, or to work through a backlog. Never closes its own issue and never merges its own PR."
+description: "Pick up the next ready issue and work it under gitflow with epic isolation: load the parent epic, claim it, set Start and End date metadata only when work starts, move board status through Ready to In progress to In review, re-verify the plan, implement on a leaf branch, and open a PR into the epic branch. Standalone issues PR into develop; only the finished epic lands on develop. Use when asked to work on, pick up, start, or implement an issue, or work through a backlog. Never closes its own issue or merges its own PR."
 argument-hint: "[issue number] (omit to pick the next ready issue)"
 allowed-tools:
   - Read
@@ -33,14 +33,18 @@ and a dead run leaves nothing to repair.
 field (preferred) or workflow labels. See `reference/status.md`. Planning creates issues
 unassigned and without workflow state; **this skill owns the status transitions.**
 
+**Dates begin with execution.** Planning leaves Start and End date empty. Step 3 sets both when
+the issue is claimed and moves to In progress. See `reference/dates.md`.
+
 **Implementation standards** (comments, docstrings, reuse, coupling) are in
 `reference/implementation.md`. Follow them on every change. Do not use em dashes (`—`) or en
 dashes (`–`) in code, comments, docstrings, commit messages, PR bodies, or issue comments; use
 commas, colons, parentheses, or periods instead.
 
-Full rules for picking, epic context, branching, status, and the PR audit live under `reference/`.
+Full rules for picking, epic context, dates, branching, status, and the PR audit live under `reference/`.
 Read `reference/pick.md` before Step 1, `reference/epic-context.md` before you build,
-`reference/branching.md` before Step 5, `reference/status.md` before any status change,
+`reference/dates.md` before Step 3, `reference/branching.md` before Step 5,
+`reference/status.md` before any status change,
 `reference/implementation.md` before you write code, and `reference/pr.md` before opening a PR.
 
 ## Step 0: Preflight
@@ -63,12 +67,14 @@ git fetch --all --prune
 git branch -r          # is there a develop? a master as well as a main?
 ```
 
-**Discover how this repo tracks board status** (once per run). See `reference/status.md`:
+**Discover how this repo tracks board status and execution dates** (once per run). See
+`reference/status.md` and `reference/dates.md`:
 
 ```bash
 gh label list
 # If the org/repo uses Projects V2, find the Status field
 # (Backlog / Ready / In progress / In review / Done)
+# Discover org issue fields, including Start date + End date / Target date
 ```
 
 **Clean up finished branches from previous runs** (branch close-out lives at the *start* of a run):
@@ -121,7 +127,8 @@ Report what you picked and, briefly, what you passed over and why. A silent pick
 ### Step 1b: not ready
 
 No acceptance criteria, missing predecessors section, missing `[WBS id]` title on a work package,
-or an epic filed as if it were a leaf means a planning problem.
+an epic filed as if it were a leaf, or (for user-facing work) a parent epic missing customer
+journey / user stories / FR / NFR means a planning problem.
 
 Invoke `/plan-work <number>` on it. That skill surveys, decomposes, and **asks the human before
 creating anything**. Once workable sub-issues exist, resume Step 1.
@@ -148,32 +155,51 @@ read the epic fully. Follow `reference/epic-context.md`.
 You must be able to state, before claiming:
 
 1. **Primary outcome** and epic-level acceptance criteria
-2. **Decisions / assumptions** that bind this leaf
-3. **Out of scope** (binding; do not expand into it)
-4. **Where this leaf sits in the flow**: predecessors, what it unblocks, first shippable slice,
+2. **Customer journey stage / user story / FR / NFR** this leaf serves (from epic + leaf
+   **Serves:**), or "internal chore / no journey"
+3. **Decisions / assumptions** that bind this leaf
+4. **Out of scope** (binding; do not expand into it)
+5. **Where this leaf sits in the flow**: predecessors, what it unblocks, first shippable slice,
    integration leaf / ships-with constraints
-5. **Blast-radius notes** on the epic that still apply
+6. **Blast-radius notes** on the epic that still apply
 
 If there is no parent (true standalone work package), say so and continue with the issue alone.
 
 If the epic context contradicts the leaf (or the leaf is orphaned from a checklist epic with no
 native parent), **stop and ask**. Do not guess.
 
-## Step 3: Claim + In progress
+## Step 3: Claim + dates + In progress
 
 ```bash
 gh issue edit <n> --add-assignee @me
 ```
 
-Then move board status **Ready -> In progress** (`reference/status.md`).
+Immediately set **Start date** to today's local date and **End date** to the target completion
+date, following `reference/dates.md`. Do this only now, after claim, never during planning,
+triage, or Ready. If there is no explicit target and no S/M/L size, ask before claiming rather
+than inventing an end date.
+
+For an epic leaf, inspect native sibling work packages and roll up boundary dates:
+
+- First WBS item to start: set the parent epic Start date from this leaf.
+- Last WBS item to start: set the parent epic End date to the latest target End date across all
+  leaves.
+- One-leaf epic: set both parent dates.
+
+Do not identify first/last by WBS number or issue creation order. Follow `reference/dates.md`.
+
+Then move board status **Ready -> In progress** (`reference/status.md`). Verify both date fields
+on the leaf, any required epic rollup, and the status transition.
 
 Comment on the issue: starting work, chosen **leaf branch** and **PR base** (epic
-`feature/<epic-n>-…` or `develop` for standalone), and one line on which epic outcome this serves.
-Claim before working, not after. It is what stops two runs colliding.
+`feature/<epic-n>-…` or `develop` for standalone), Start date, target End date, epic date rollup
+(first / last / unchanged), and one line on which epic outcome this serves. Claim before working,
+not after. It is what stops two runs colliding.
 
 **Abort hygiene.** On any stop after claim (stale plan, blocked mid-flight, user abort, cannot
 meet an AC): **unassign yourself**, move status back to **Ready** (or **Backlog** if it must
-return to planning), and comment why. A claimed-and-abandoned issue bricks the queue.
+return to planning), and comment why. Preserve the Start date as history and identify the End date
+as no longer active. A claimed-and-abandoned issue bricks the queue.
 
 ## Step 4: Re-verify the plan against the current code
 
@@ -302,8 +328,8 @@ Run the PR audit in `reference/pr.md`. Fail-closed: fix before you report done.
 `Done` on the board happens when the PR is merged (Step 0 of a later run) or a human moves it.
 Your terminal state is **PR open, issue In review, awaiting review**.
 
-Report: epic outcome this served, what you built, AC evidence, status transitions you made,
-anything you could not verify, anything you opened.
+Report: epic outcome this served, Start / target End dates, what you built, AC evidence, status
+transitions you made, anything you could not verify, anything you opened.
 
 Re-run pick filters for what is next (your PR may not unblock others until merge). **Ask** whether
 to continue. Show the next issue, note the unreviewed PR, respect the WIP cap.
@@ -316,7 +342,7 @@ Use AskUserQuestion. Do not roll into the next issue unasked.
 Step 0   prune merged PRs -> board Done; delete wbs/ (and epic feature/ after epic lands)
 Step 1   pick + ensure board Ready
 Step 2   load parent epic (context + flow + integration branch name)
-Step 3   claim -> board In progress
+Step 3   claim -> set leaf dates + first/last epic rollup -> board In progress
 Step 5   ensure epic feature/<epic-n>-…; cut wbs/<id>-…; implement (branching.md)
 Step 6   verify ACs with evidence
 Step 7   PR --base feature/<epic-n>-… -> board In review
@@ -334,6 +360,12 @@ Step 0   of a later run: leaf Done; wbs/ branch deleted
 - **Never close an issue. Never merge a PR.** Review is someone else's job.
 - **Never skip Ready / Unblocked filters** because a number was passed in.
 - **Never start without loading the parent epic** when one exists.
+- **Never populate Start / End date during planning, triage, or Ready.** Set both only on claim
+  when work actually starts; verify the values.
+- **Never invent an End date.** Use an explicit target or the S/M/L rule in `reference/dates.md`;
+  ask when neither exists.
+- **Never miss epic date rollup.** First WBS claim sets epic Start; last WBS claim sets epic End
+  from the latest leaf target. Determine boundaries from native siblings, not WBS numbering.
 - **Never leave board status stale.** Ready on start path; In progress on claim; In review on PR;
   Done only after merge (Step 0) or by a human.
 - **Never work an issue with no acceptance criteria** or missing predecessors / WBS id when

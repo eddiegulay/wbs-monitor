@@ -29,6 +29,9 @@ All must hold:
    Standalone non-WBS chores may skip this only if there is no parent epic; if it has a parent
    epic, require the prefix.
 4. Enough context that someone cold could execute (paths, AC). If the body is a stub, not ready.
+5. **Parent spine (when parent epic exists, user-facing):** epic has Customer journey + User
+   stories + FR + NFR (or explicit internal-chore skip); leaf has **Serves:** (journey · story/FR
+   or `enables FR-n`). Missing → not ready / `/plan-work`.
 
 Failing Ready goes to Step 1b (`/plan-work`), not improvisation.
 

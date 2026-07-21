@@ -7,7 +7,8 @@ Also read [issue-meta.md](issue-meta.md) before create: **Type**, **Priority** /
 **Creating issues is not the finish line.** The finish line is a backlog that passes the
 post-create audit. A brilliant plan shipped as a markdown checklist with no `[WBS id]` titles,
 no `Depends on` / `Blocked by` predecessors, empty Type/Priority/Relationships where the org
-supports them, and everyone pre-assigned is a failed ship — fix it before you stop.
+supports them, everyone pre-assigned, or execution dates populated before work starts is a
+failed ship — fix it before you stop.
 
 The output is always three tiers:
 
@@ -75,24 +76,50 @@ into `develop`.
    leaf if it does not exist yet; the name in the epic body is the source of truth.
 3. **Work breakdown at a glance** — the summary table, immediately below the intro + integration
    branch, before any other section. It is the first thing a reader sees after how git works.
-4. **Why** (large epic), **Outcome**, and **Acceptance criteria** for the whole scope. Name the
-   integration leaf: `Epic does not close until #<n> satisfies parent AC #…`.
-5. **First shippable slice** (large epic): leaf ids + what risk/value that slice lands early.
+4. **Why** (large epic), **Customer journey**, **User stories**, **Functional requirements**,
+   **Non-functional requirements**, **Outcome**, and **Acceptance criteria** for the whole scope.
+   AC cite FR/NFR ids. Name the integration leaf: `Epic does not close until #<n> satisfies
+   parent AC #…` (end-to-end journey proof). Full shapes: [requirements.md](requirements.md).
+5. **First shippable slice** (large epic): leaf ids + earliest journey win.
 6. **Assumptions and constraints** / **Decisions taken** (large epic).
 7. **Risks** beyond blast radius (large epic): deploy order, money paths, cross-repo contracts.
 8. Survey findings: what exists (with `file:line`), live defects found, blast-radius table,
    survey surprise (or thin-survey admission).
 9. **Dependencies** — per-leaf predecessors using WBS ids, plus the edge rollup with issue
-   numbers once known (edit after create if needed):
+   numbers once known (edit after create if needed). Note how the series advances the journey.
 
 ```markdown
 ## Dependencies
 
-| Leaf | Depends on (WBS) | Blocked by |
-| --- | --- | --- |
-| [1.1.1] #196 | (none) | — |
-| [1.1.2] #197 | 1.1.1 | #196 |
-| [1.2.1] #199 | 1.1.1 | #196 |
+| Leaf | Depends on (WBS) | Blocked by | Journey / FR |
+| --- | --- | --- | --- |
+| [1.1.1] #196 | (none) | — | Edit template / FR-1 |
+| [1.1.2] #197 | 1.1.1 | #196 | Edit template / FR-1 |
+| [1.2.1] #199 | 1.1.1 | #196 | Send message / FR-1 |
+```
+
+Example sections for the requirements spine (place after Outcome, before or with AC):
+
+```markdown
+## Customer journey
+
+1. Edit template → 2. Send message → 3. Fix a failure
+**Owns:** 2–3. **Must not break:** 1.
+
+## User stories
+
+- US-1 [Send message] As a merchant, I want …, so that …
+- US-2 [Fix a failure] As an ops agent, I want …, so that …
+
+## Functional requirements
+
+- FR-1 (US-1) …
+- FR-2 (US-2) …
+
+## Non-functional requirements
+
+- NFR-1 (Reliability) …
+- NFR-2 (Compat) …
 ```
 
 10. Out of scope, each item linked to its follow-up issue.
@@ -120,15 +147,18 @@ checklist as well.
 Each leaf body must include:
 
 1. Opening line: `**Parent:** #<epic> — WBS \`1.2.3\`` (plus size tag when used: `Size: M`)
-2. Short context — what must exist, with paths from the survey where relevant
-3. `### Acceptance criteria` — observable checks; without this the leaf is not workable
-4. `### Predecessors` — **required on every leaf**, using WBS ids (this is the implementation
+2. **Serves:** journey stage + story/FR ids (e.g. `Send message · US-1 · FR-1`; enablers say
+   `enables FR-1`). Binding NFRs this leaf owns, if any.
+3. Short context — what must exist, with paths from the survey where relevant
+4. `### Acceptance criteria` — observable checks citing FR/NFR ids; without this the leaf is not
+   workable
+5. `### Predecessors` — **required on every leaf**, using WBS ids (this is the implementation
    sequence). Exactly one of:
    - `Depends on 1.1.1` or `Depends on 1.1.1, 1.2.1`
    - `Depends on: (none)` for true roots
-5. `### Blocked by` — one `Blocked by #N` line per predecessor **after** those issues exist.
+6. `### Blocked by` — one `Blocked by #N` line per predecessor **after** those issues exist.
    Omit only when predecessors are `(none)`. Must agree with `### Predecessors`.
-6. Closing: `Part of #<epic>`
+7. Closing: `Part of #<epic>`
 
 `/do-work` reads both `Depends on <WBS id>` (matched to titles `[<id>] …`) and `Blocked by #N`.
 Ship both. WBS ids are the plan language; issue numbers are the board join key.
@@ -141,11 +171,12 @@ Example:
 ```markdown
 **Parent:** #195 — WBS `1.2.1`
 **Size:** M
+**Serves:** Send message · US-1 · FR-1
 
 …
 
 ### Acceptance criteria
-- …
+- [ ] (FR-1) …
 
 ### Predecessors
 Depends on 1.1.1
@@ -292,20 +323,27 @@ Checks:
 4. **Epic body** contains `**Integration branch:** \`feature/…\`` (or equivalent) naming the git
    branch leaf PRs will target.
 5. **Epic body** names the integration close rule (`Epic does not close until`).
-6. **Every leaf** body contains `### Acceptance criteria` (or `Acceptance criteria`).
-7. **Every leaf title** matches `^\[\d+(\.\d+)*\] ` (WBS reference number prefix).
-8. **Every leaf** body has `### Predecessors` with either `Depends on <WBS id>` or
+6. **Epic body** (user-facing work) contains Customer journey, User stories, Functional
+   requirements, and Non-functional requirements sections (or an explicit internal-chore note
+   that journey/stories were skipped). See [requirements.md](requirements.md).
+7. **Every leaf** body contains `### Acceptance criteria` (or `Acceptance criteria`).
+8. **Every leaf** body has a **Serves:** line (journey stage · story/FR, or `enables FR-n`) unless
+   the epic is internal-chore only.
+9. **Every leaf title** matches `^\[\d+(\.\d+)*\] ` (WBS reference number prefix).
+10. **Every leaf** body has `### Predecessors` with either `Depends on <WBS id>` or
    `Depends on: (none)` / `(none)`. Missing section = fail.
-9. **Every hard predecessor** also appears as `Blocked by #N` on that leaf (skip only when
+11. **Every hard predecessor** also appears as `Blocked by #N` on that leaf (skip only when
    `(none)`). Cross-check: for each `Depends on 1.2.3`, the corresponding issue number's title
    starts with `[1.2.3]` and appears in `Blocked by`.
-10. **No new leaf or epic is assigned**:
+12. **No new leaf or epic is assigned**:
    `gh issue view N --json assignees -q '.assignees|length'` → `0` for each shipped issue.
-11. **No workflow labels** on shipped issues (`in-progress`, `in-review`, `ready`, …). Type/kind
+13. **No workflow labels** on shipped issues (`in-progress`, `in-review`, `ready`, …). Type/kind
     only — compare against what you intended to apply.
-12. **Large-epic extras** (if that tier): epic body has first shippable slice, assumptions/decisions,
+14. **No Start date or End date / Target date** on newly shipped issues. `/do-work` sets both
+    only when it claims an issue.
+15. **Large-epic extras** (if that tier): epic body has first shippable slice, assumptions/decisions,
     and each leaf body or title area carries Size S/M/L.
-13. **Issue meta** (when org supports them; see [issue-meta.md](issue-meta.md)):
+16. **Issue meta** (when org supports them; see [issue-meta.md](issue-meta.md)):
     - every shipped issue has `type.name` set
     - every shipped issue has Priority set (field name match from discovery)
     - every leaf hard predecessor appears in `.../dependencies/blocked_by` (Relationships)

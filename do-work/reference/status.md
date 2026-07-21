@@ -3,6 +3,10 @@
 `/plan-work` creates issues **without** workflow status. `/do-work` moves them so humans can
 monitor progress.
 
+Start and End date metadata follow the same ownership boundary: plan-work leaves both empty;
+do-work sets both when Step 3 claims the issue. For epic leaves, the first WBS claim sets the
+epic Start date and the last WBS claim sets its End date. See [dates.md](dates.md).
+
 ## Canonical statuses
 
 ```
@@ -13,7 +17,7 @@ Backlog -> Ready -> In progress -> In review -> Done
 | --- | --- | --- |
 | **Backlog** | Captured; not executable as-is, or returned to planning | Plan / abort-to-planning |
 | **Ready** | Workable leaf: AC + predecessors declared + unblocked enough to claim | Plan (optional) or **do-work Step 1c** |
-| **In progress** | Claimed; branch active | **do-work Step 3** |
+| **In progress** | Claimed; Start + End dates set; branch active | **do-work Step 3** |
 | **In review** | PR open against the leaf's integration base (epic `feature/…` or `develop`); awaiting human review | **do-work Step 7** |
 | **Done** | PR merged into that base (leaf into epic branch, or standalone/epic-land into `develop`) | **do-work Step 0** on later run, or human |
 
@@ -67,6 +71,9 @@ ambiguous labels.
 
 Skip no-ops (already on the target status). Never jump **Ready -> In review** without In progress
 unless you are recovering a crashed run that already had a PR. Then set **In review** and say so.
+
+At Step 3, setting In progress and execution dates is one transition. Do not leave an issue
+In progress with empty Start / End date fields when those fields are available.
 
 ## How to set Project Status
 

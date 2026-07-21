@@ -59,11 +59,13 @@ the week. Working through it, for each issue:
 Then the size call, which is the one that matters — pick a ceremony tier:
 
 - **Work package.** One deliverable, one owner, under 80 hours, and you can already write the
-  acceptance criteria. Send it straight to `Ready`. Do not decompose it. A WBS for a two-hour
-  fix is ceremony.
-- **Small epic.** Needs breakdown, roughly ≤8 leaves. Full gates + native sub-issues + deps.
+  acceptance criteria (plus journey stage / stories / FR / NFR when user-facing). Send it
+  straight to `Ready`. Do not decompose it. A WBS for a two-hour fix is ceremony.
+- **Small epic.** Needs breakdown, roughly ≤8 leaves. Full gates (including journey, stories,
+  FR/NFR) + native sub-issues + deps.
 - **Large epic.** More leaves, multiple subsystems/repos, or a breaking cutover. Adds Why,
-  assumptions, non-blast risks, S/M/L sizes, first shippable slice, integration leaf.
+  assumptions, non-blast risks, S/M/L sizes, first shippable slice (earliest journey win),
+  integration leaf.
 
 Anything larger than a work package goes to `Needs breakdown` and stops there until someone
 scopes it.
@@ -80,19 +82,26 @@ for anything large it usually should not be the same person for both.
 The scoper fills in, on the parent issue:
 
 - **Why** (large epic). Problem, who feels it, why now.
+- **Customer journey.** Ordered real-world stages for the primary outcome; which stages this
+  work owns; what must not break upstream/downstream. See [requirements.md](requirements.md).
+- **User stories.** `As a <role>, I want …, so that …`, each mapped to journey stage(s).
+- **Functional requirements (FR)** and **non-functional requirements (NFR).** Checkable,
+  real-world behaviors and constraints derived from the stories — not internal rewrite goals.
 - **Proposed behavior / primary outcome**, described from the outside. What a user or an API
   caller sees when this is done. Not how it works. **One primary outcome per epic**; two
   unrelated success stories are two epics (or an explicit coupled release).
 - **Acceptance criteria** for the issue as a whole. Observable, checkable without reading the
-  diff. At least one criterion needs an integration proof no single leaf can fake.
+  diff. Cite FR/NFR ids. At least one criterion needs an integration / end-to-end **journey**
+  proof no single leaf can fake.
 - **Out of scope.** What this explicitly does not cover.
 - **Assumptions and constraints** (large epic). Decisions already taken, contracts you must not
   break, timeboxes.
 - **Non-blast-radius risks** (large epic). Capacity, vendors, deploy order, money paths.
 
-The gate is a real test, not a formality: **if you cannot write the acceptance criteria, you do
-not yet understand the issue, and decomposing it will only produce confident nonsense.** Go find
-out more. Ask the customer. Read the code. Reproduce the bug. Then come back.
+The gate is a real test, not a formality: **if you cannot write FRs and acceptance criteria that
+fit the customer's world, you do not yet understand the issue, and decomposing it will only
+produce confident nonsense.** Go find out more. Ask the customer. Read the code. Reproduce the
+bug. Then come back.
 
 `Out of scope` is not padding either. It is what makes the next stage's claim ("everything else
 is in the tree") mean anything.
@@ -161,11 +170,15 @@ Neither present → Gate C is not done.
 
 **Gate D: is every leaf ownable?**
 
-Now build the WBS, on top of what the survey found. The full rules are in [wbs.md](wbs.md); the
-short version:
+Now build the WBS, on top of what the survey found and the journey / FR / NFR spine from Gate B.
+The full rules are in [wbs.md](wbs.md) and [requirements.md](requirements.md); the short version:
 
 - Decompose into **deliverables, not actions**. Nodes are things that exist when you are done,
   not things you do.
+- **Journey-shaped series.** Predecessor edges advance the customer journey: early leaves unlock
+  later journey stages / FRs, not only more modules. First shippable slice = earliest journey win.
+- **Traceability.** Every leaf serves an FR (or explicit enabler); every FR has coverage; binding
+  NFRs are owned.
 - **100% rule.** Children sum to exactly the parent. Include the interim work the survey turned
   up: migrations, backfills, updated callers, feature flags, docs, rollback. This is the step
   where activity-oriented lists silently drop the unglamorous half of the job.
@@ -296,10 +309,10 @@ exercise and it cannot be delegated to someone who will fill it in from memory.
 Ask                  -> capture cheaply, let it survive a day
 Issue                -> filed on a template, needs-triage
 Gate A: triage       -> real? ours? new? which ceremony tier?
-Gate B: scoping      -> why, outcome, AC, boundary, assumptions?
+Gate B: scoping      -> why, journey, stories, FR/NFR, outcome, AC, boundary?
 Gate C: survey       -> what exists? blast radius? surprise?
-WBS                  -> deliverables, 100% rule, sizes, side-effect leaves
-Gate D: predecessors -> every leaf Depends on <id> or (none); edge rollup
+WBS                  -> deliverables along the journey; 100% rule; sizes; side-effect leaves
+Gate D: predecessors -> every leaf Depends on <id> or (none); series advances journey
 Ship + audit         -> [id] titles, Depends on + Blocked by, native subs; fail-closed
 Board                -> soft order among unblocked Ready leaves
 Execution            -> one leaf, one PR, no quiet scope growth

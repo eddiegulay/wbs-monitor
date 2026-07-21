@@ -1,6 +1,6 @@
 ---
 name: plan-work
-description: "Turn a task, ask, or GitHub issue into a working plan: survey what already exists, scope the boundary, decompose into a deliverable WBS, and open the sub-issues. Use when asked to plan, scope, break down, or estimate work, when handed an issue number or URL to plan, or before starting anything large enough to need more than one PR. Does not write code."
+description: "Turn a task, ask, or GitHub issue into a working plan: capture customer journey, user stories, functional and non-functional requirements, survey what already exists, scope the boundary, decompose into a deliverable WBS sequenced along that journey, and open the sub-issues. Use when asked to plan, scope, break down, or estimate work, when handed an issue number or URL to plan, or before starting anything large enough to need more than one PR. Does not write code."
 argument-hint: "[issue number | issue URL | description of the task]"
 allowed-tools:
   - Read
@@ -34,22 +34,23 @@ a two-hour fix.
 
 | Tier | When | Required |
 | --- | --- | --- |
-| **Work package** | One deliverable, one owner, under ~80h, AC already clear | One issue with AC. No WBS. Stop. |
-| **Small epic** | Needs breakdown, roughly ≤8 leaves | Gates B–D + Ship it (native subs, deps, summary table). Sizes optional. |
-| **Large epic** | More than ~8 leaves, or multiple subsystems / repos / a breaking cutover | Everything in small epic, plus: Why, assumptions & constraints, non-blast risks, S/M/L on every leaf, first shippable slice, named integration leaf for parent AC. |
+| **Work package** | One deliverable, one owner, under ~80h, AC already clear | One issue with journey stage(s), stories (if user-facing), FR/NFR, and AC. No WBS. Stop. |
+| **Small epic** | Needs breakdown, roughly ≤8 leaves | Gates B–D + Ship it (journey, stories, FR/NFR, native subs, deps, summary table). Sizes optional. |
+| **Large epic** | More than ~8 leaves, or multiple subsystems / repos / a breaking cutover | Everything in small epic, plus: Why, assumptions & constraints, non-blast risks, S/M/L on every leaf, first shippable slice (earliest journey win), named integration leaf for parent AC. |
 
 ## The gates
 
 ```
 Gate A: triage       -> real? ours? new? which ceremony tier?
-Gate B: scoping      -> why, outcome, boundary, assumptions?
+Gate B: scoping      -> why, journey, stories, FR/NFR, outcome, boundary, assumptions?
 Gate C: survey       -> what exists? what gets touched? blast radius? surprise?
-Gate D: decompose    -> deliverables, WBS ids, Depends on / (none) on every leaf
+Gate D: decompose    -> deliverables along the journey; WBS ids; Depends on / (none) on every leaf
         ship it      -> [id] titles + Depends on + Blocked by #N; audit fail-closed
 ```
 
-Full rules: `reference/workflow.md` (the flow) and `reference/wbs.md` (decomposition). Read
-`reference/wbs.md` before Gate D, and `reference/shipping.md` plus `reference/issue-meta.md`
+Full rules: `reference/workflow.md` (the flow), `reference/requirements.md` (journey, stories,
+FR/NFR), and `reference/wbs.md` (decomposition). Read `reference/requirements.md` before finishing
+Gate B, `reference/wbs.md` before Gate D, and `reference/shipping.md` plus `reference/issue-meta.md`
 before you open any issue. The issue forms these map to are in `reference/issue-templates/`.
 
 ## Gate A: triage
@@ -68,27 +69,39 @@ Then, before anything else:
 
 ## Gate B: scoping
 
-Before you decompose, you must be able to state:
+Before you decompose, you must be able to state the real-world spine, then the boundary. Read
+`reference/requirements.md` and produce its artifacts (skip journey/stories only for pure
+internal chores with no user-visible path).
 
 - **Why** (large epic; recommended otherwise). The problem, who feels it, why now. Not the
   solution. One short paragraph is enough.
+- **Customer journey.** Ordered real-world stages for the primary outcome. Mark which stages this
+  work owns and which upstream/downstream stages must not break. **One primary journey per epic.**
+- **User stories.** `As a <role>, I want <capability>, so that <outcome>`, each mapped to journey
+  stage(s). Roles are real people or system actors, not "we" or "the system".
+- **Functional requirements (FR).** Checkable system behaviors derived from the stories. Concrete
+  domain nouns; no implementation how. Every FR cites story id(s).
+- **Non-functional requirements (NFR).** Real-world constraints (latency, reliability, security,
+  compat, operability, …) that are measurable or falsifiable — not slogans. Every binding NFR is
+  cited from epic or leaf AC later.
 - **The primary outcome**, from the outside. What a user or an API caller sees when this is done.
   **One primary outcome per epic.** If you have two unrelated success stories (e.g. "canonicalize
   templates" and "bill WhatsApp"), that is two epics, or one epic with an explicit coupled-release
   note and a named first shippable slice — not a silent merge.
 - **The acceptance criteria** for the whole thing. Observable, checkable without reading the diff.
-  At least one criterion must be something **no single leaf can fake** — an integration or
-  end-to-end proof — so the epic cannot close on a pile of locally-green children.
+  Cite **FR/NFR ids**. At least one criterion must be something **no single leaf can fake** — an
+  integration or end-to-end **journey** proof — so the epic cannot close on a pile of
+  locally-green children.
 - **What is out of scope.** Explicitly.
 - **Assumptions and constraints** (required on large epic; short bullets). Decisions already taken,
   APIs you must not break, "we assume X still owns Y", timeboxes, no-compat-shim, etc.
 - **Non-blast-radius risks** (required on large epic). Capacity, external vendors, deploy order,
   billing/money paths, cross-repo wire contracts — things a code grep will not show.
 
-This gate is a real test. **If you cannot write the acceptance criteria, you do not understand the
-task, and decomposing it will produce confident nonsense.** Do not paper over it. Go read the
-code, reproduce the bug, or use AskUserQuestion to ask the human the specific thing you are
-missing. Vagueness here becomes rework later.
+This gate is a real test. **If you cannot write FRs and acceptance criteria that fit the customer's
+world, you do not understand the task, and decomposing it will produce confident nonsense.** Do
+not paper over it. Go read the code, reproduce the bug, or use AskUserQuestion to ask the human
+the specific thing you are missing. Vagueness here becomes rework later.
 
 ## Gate C: survey the ground
 
@@ -154,12 +167,19 @@ pass Gate C.
 
 ## Gate D: decompose
 
-Read `reference/wbs.md` first. Build the tree on what the survey found, not on the feature in the
-abstract.
+Read `reference/wbs.md` first. Build the tree on what the survey found **and** on the journey /
+FR / NFR spine from Gate B — not on the feature in the abstract.
 
 - **Deliverables, not actions.** Nodes are things that exist when you are done, not things you
   do. "Pre-send parameter guard", not "add validation". If a node name starts with a verb,
   rename it. This is the rule that is easiest to break and most expensive to break.
+- **Journey-shaped series.** Predecessor edges should advance the customer journey in order:
+  finishing an early leaf unlocks a later journey stage (or the FRs for that stage), not only
+  unlocks more modules. First shippable slice = earliest real journey win. Do **not** rename
+  nodes as journey stages or "Phase 1"; stages stay in Gate B, sequence stays on `Depends on`.
+- **Traceability.** Every leaf serves at least one FR (or an explicit enabling deliverable for
+  an FR, e.g. migration). Note story/FR ids on the leaf when shipping. Every FR has ≥1 leaf; every
+  binding NFR is owned by a leaf or the integration leaf.
 - **100% rule.** Children sum to exactly the parent, no more and no less. Include the unglamorous
   half the survey turned up: migrations, backfills, updated callers, feature flags, docs,
   rollback. Anything not in the tree is out of scope by definition.
@@ -211,15 +231,15 @@ on its blocked leaf. If the edge list and the per-leaf `Depends on` disagree, fi
 
 ### First shippable slice (required on large epic)
 
-Name the smallest set of leaves that delivers a real risk reduction or user-visible win **before**
-the rest of the epic lands. If you cannot name one, you likely merged two outcomes — split the
-epic or say so and get agreement.
+Name the smallest set of leaves that delivers the **earliest customer-journey win** (or real risk
+reduction on that path) **before** the rest of the epic lands. If you cannot name one, you likely
+merged two outcomes — split the epic or say so and get agreement.
 
 ### Integration leaf for parent AC
 
-Point at the leaf (or small set) that proves the **epic-level** acceptance criteria — parity
-suite, cutover, contract tests. Write on the epic: "Epic does not close until #<integration>
-satisfies parent AC #N." Locally-green children are not enough.
+Point at the leaf (or small set) that proves the **epic-level** acceptance criteria — end-to-end
+journey proof, parity suite, cutover, contract tests. Write on the epic: "Epic does not close
+until #<integration> satisfies parent AC #N." Locally-green children are not enough.
 
 Run the checklist at the bottom of `reference/wbs.md` against your tree before you present it.
 Fix what fails. Say what you fixed.
@@ -228,17 +248,19 @@ Fix what fails. Say what you fixed.
 
 Present the plan to the user **before** creating anything:
 
-1. **Why** (if large), **outcome**, and acceptance criteria — including which leaf owns the
-   integration proof.
+1. **Why** (if large), **customer journey**, **user stories**, **FR / NFR**, **outcome**, and
+   acceptance criteria (citing FR/NFR ids) — including which leaf owns the integration /
+   journey proof.
 2. **Assumptions / constraints** and **non-blast risks** (if large).
 3. **Survey findings**: what exists (with paths), what gets touched, blast radius (quantified),
    and the **survey surprise** (or thin-survey admission).
 4. **The WBS**, as a numbered tree — every leaf shows its **WBS id**, **Depends on … / (none)**,
-   and **S/M/L** when required.
+   journey stage / FR served (short), and **S/M/L** when required. Call out how the predecessor
+   series advances the journey.
 5. **Dependency edges** (the predecessor list collected in one place).
 6. **Integration branch** name (`feature/<epic-n>-<slug>`): leaf git PRs target this; `develop`
    gets one PR when the epic lands.
-7. **First shippable slice** (if large).
+7. **First shippable slice** (if large) — earliest journey win.
 8. **Out of scope**, with the follow-ups it implies.
 9. **Ceremony tier** you are on, and anything you are uncertain about.
 
@@ -249,20 +271,23 @@ epic "for later."
 
 The shape is always the same:
 
-- **One epic** for the root, carrying why/outcome, survey, blast radius, dependency summary,
-  first slice (if any), a **summary table** mapping each WBS branch to its issues, and an
-  **Integration branch** name (`feature/<epic-n>-<slug>`). Leaf git work targets that branch;
-  only the finished epic lands on `develop` (see `/do-work` `reference/branching.md`).
+- **One epic** for the root, carrying why/outcome, **customer journey**, **user stories**,
+  **FR / NFR**, survey, blast radius, dependency summary, first slice (if any), a **summary
+  table** mapping each WBS branch to its issues, and an **Integration branch** name
+  (`feature/<epic-n>-<slug>`). Leaf git work targets that branch; only the finished epic lands on
+  `develop` (see `/do-work` `reference/branching.md`).
 - **One issue per work package**, titled `[<WBS id>] <deliverable name>`, each carrying **its
-  own acceptance criteria**, size (when required), `Depends on <WBS id>` for every predecessor
-  (or an explicit `(none)`), and `Blocked by #N` once numbers exist.
+  own acceptance criteria** (citing FR/NFR where relevant), the story/FR/journey stage it serves,
+  size (when required), `Depends on <WBS id>` for every predecessor (or an explicit `(none)`),
+  and `Blocked by #N` once numbers exist.
 - **Work packages are attached to the epic as native GitHub sub-issues**, not as a task list in
   the body. A checklist in markdown is a description of a hierarchy; sub-issues *are* one.
 - **One issue per real item in Out of scope**, linked from the epic body but **not** parented to
   it. Follow-ups may be thin (problem + "worth doing when"); label them so they cannot be mistaken
   for Ready work. Promote with AC later.
-- **No assignees and no workflow/status labels** on create. Assignment is the claim mechanism in
-  `/do-work`. Labels like `in-review` / `in-progress` are board state, not planning output.
+- **No assignees, workflow/status labels, Start date, or End date** on create. Assignment,
+  execution dates, and In progress are set together when `/do-work` claims the issue. Proposed
+  targets may stay in the body/milestone, not the date fields.
 - **Set native issue meta when the org supports it:** Type, Priority (and Effort if present), and
   Relationships (`blocked_by`) for every hard predecessor. See `reference/issue-meta.md`.
 
@@ -272,18 +297,25 @@ If the repo has no GitHub remote, write the plan to a file and say where.
 
 - **No implementation code.** Not in the issues, not in the plan, not "just a sketch". The plan
   says what must exist. The PR says how.
+- **Never ship user-facing work without journey + stories + FR + NFR** (see
+  `reference/requirements.md`). Internal-only chores may omit journey/stories; NFRs still bind.
+- **Never write FRs/NFRs that only make sense inside the codebase.** They must fit the real
+  world and be checkable without reading the diff.
 - **Never fill in the survey from memory.** If you did not open the file, you do not know.
 - **Never invent a leaf for something that already exists.** Search first. Every time.
-- **Do not encode sequence as phase nodes.** Scope structure and implementation order are
-  different: order is declared per leaf via `Depends on <WBS id>` / `(none)`.
+- **Do not encode sequence as phase nodes or as journey-stage node names.** Scope structure and
+  implementation order are different: order is declared per leaf via `Depends on <WBS id>` /
+  `(none)`, and that order must advance the customer journey in series.
 - **Every leaf has a WBS id in its GitHub title:** `[1.2.3] …`. No bare titles on work packages.
 - **Every leaf declares predecessors.** `Depends on 1.1.1` or explicit `(none)`. Missing means
   incomplete, not "unblocked."
+- **Every FR has coverage in the tree; every leaf traces to a story/FR** (or an explicit enabler).
 - **Work packages are native sub-issues, never a body checklist.** And an epic always carries the
   branch → issues summary table **and** an **Integration branch** name. See `reference/shipping.md`.
 - **Never parent a follow-up or another epic to an epic.** Out-of-scope work is linked, not owned;
   an issue gets exactly one parent, so spend it correctly.
-- **Never assign people or apply workflow labels when shipping.** Leaves start unassigned.
+- **Never assign people, apply workflow labels, or set Start / End dates when shipping.** Leaves
+  start unassigned and undated; `/do-work` sets both dates only when work starts.
 - **Never ship without both** `Depends on <WBS id>` **and** `Blocked by #N` for every hard
   predecessor (after numbers exist). Prose is not a blocker. When Relationships APIs work, also
   POST `dependencies/blocked_by`.

@@ -51,6 +51,59 @@ body:
       required: true
 
   - type: textarea
+    id: journey
+    attributes:
+      label: Customer journey
+      description: |
+        Ordered real-world stages a customer walks for this outcome. Mark which stages this work owns and what must not break upstream/downstream. Not engineering phases.
+      placeholder: |
+        1. … → 2. … → 3. …
+        Owns:
+        Must not break:
+    validations:
+      required: true
+
+  - type: textarea
+    id: stories
+    attributes:
+      label: User stories
+      description: |
+        As a <role>, I want <capability>, so that <real-world outcome>. Map each to a journey stage. Roles are real people or system actors, not "we".
+      placeholder: |
+        - US-1 [stage] As a …, I want …, so that …
+      value: |
+        - US-1
+    validations:
+      required: true
+
+  - type: textarea
+    id: functional
+    attributes:
+      label: Functional requirements
+      description: |
+        Checkable system behaviors derived from the stories. Concrete domain nouns; no implementation how. Cite story ids. Must fit the real world — a reviewer can verify without reading the diff.
+      placeholder: |
+        - FR-1 (US-1) When …, the system …
+      value: |
+        - FR-1
+    validations:
+      required: true
+
+  - type: textarea
+    id: nonfunctional
+    attributes:
+      label: Non-functional requirements
+      description: |
+        Real-world constraints that bind this work (latency, reliability, security, compat, operability, …). Measurable or falsifiable — not slogans like "scalable" or "secure".
+      placeholder: |
+        - NFR-1 (Reliability) …
+        - NFR-2 (Compat) …
+      value: |
+        - NFR-1
+    validations:
+      required: true
+
+  - type: textarea
     id: existing
     attributes:
       label: What already exists
@@ -89,7 +142,7 @@ body:
       description: |
         A breakdown of the DELIVERABLES, not the actions. Name what will exist when this is done, not what someone will do. "Pre-send parameter guard", not "add validation".
         Nest it, number it, and include the unglamorous half: migrations, backfills, updated callers, flags, docs, rollback.
-        Do not put the order of work here. That goes on the board. See project-management/wbs.md.
+        Predecessor order (Depends on) should advance the customer journey in series — earliest journey win first — not only unlock modules. Do not name nodes as journey stages or Phase 1/2.
         No code.
       value: |
         1.
@@ -120,10 +173,10 @@ body:
     id: acceptance
     attributes:
       label: Acceptance criteria
-      description: Observable outcomes that prove this is done. Write them so a reviewer can check each one without reading the diff. For an epic, at least one criterion should need an integration proof (not satisfiable by a single leaf alone).
+      description: Observable outcomes that prove this is done. Cite FR/NFR ids. Write them so a reviewer can check each one without reading the diff. For an epic, at least one criterion should need an end-to-end journey / integration proof (not satisfiable by a single leaf alone).
       value: |
-        - [ ]
-        - [ ]
+        - [ ] (FR-…)
+        - [ ] (NFR-…)
     validations:
       required: true
 
