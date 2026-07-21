@@ -9,6 +9,18 @@ code alone.
 Do not use `—` (em) or `–` (en) anywhere you write: source, comments, docstrings, commits, PR
 bodies, issue comments. Prefer commas, colons, parentheses, or separate sentences.
 
+## Commit authorship: no attribution lines
+
+The logged-in `gh` / git account is already the commit author. Do not add attribution or
+co-author trailers to commit messages, PR bodies, or issue comments:
+
+- No `Co-authored-by:` trailers.
+- No `Generated with …`, `Made with …`, or tool/agent sign-off lines.
+- No `🤖` or "on behalf of" attribution.
+
+Write the commit message about the change only. Authorship is recorded by git identity, not by a
+line in the body.
+
 ## Comments: only when necessary
 
 Comments explain **non-obvious intent or constraints**, not what the next line does.
@@ -75,6 +87,7 @@ port, reuse an existing one, or ask. Coupling is expensive at scale; convenience
 ## Quick self-check before commit
 
 - [ ] No `—` or `–` in the diff
+- [ ] No attribution / co-author / generated-by lines in the commit message
 - [ ] No narrative comments; only constraint/intent comments that earn their keep
 - [ ] Docstrings absent or one-liners unless a real contract needs more
 - [ ] No new duplicated logic; searched first

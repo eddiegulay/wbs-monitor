@@ -170,6 +170,10 @@ native parent), **stop and ask**. Do not guess.
 
 ## Step 3: Claim + dates + In progress
 
+**Self-assign the issue to yourself** (the logged-in `gh` account). This is the claim, and it is
+the durable record of who took the issue: keep it assigned through completion. Only remove it on
+abort (see Abort hygiene). Never assign someone else.
+
 ```bash
 gh issue edit <n> --add-assignee @me
 ```
@@ -358,6 +362,10 @@ Step 0   of a later run: leaf Done; wbs/ branch deleted
 ## Hard rules
 
 - **Never close an issue. Never merge a PR.** Review is someone else's job.
+- **Always self-assign on claim** (`@me`), and keep the assignment through completion as the
+  record of who took the issue. Remove it only on abort. Never assign anyone else.
+- **Never add attribution lines to commits** (no `Co-authored-by`, `Generated with`, tool sign-off,
+  or `🤖`). Git identity is the author. See `reference/implementation.md`.
 - **Never skip Ready / Unblocked filters** because a number was passed in.
 - **Never start without loading the parent epic** when one exists.
 - **Never populate Start / End date during planning, triage, or Ready.** Set both only on claim
