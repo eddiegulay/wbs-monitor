@@ -7,7 +7,12 @@
 set -euo pipefail
 
 usage() {
-  sed -n '2,8p' "$0" | sed 's/^# //'
+  cat <<'USAGE' >&2
+Usage:
+  scripts/wbs-audit audit-plan <epic-issue-number> [--repo OWNER/REPO]
+  scripts/wbs-audit audit-ready <issue-number> [--repo OWNER/REPO]
+  scripts/wbs-audit audit-pr <pr-number> [--repo OWNER/REPO]
+USAGE
   exit 2
 }
 
