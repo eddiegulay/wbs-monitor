@@ -180,7 +180,7 @@ audit_pr() {
   local pr="$NUM"
   ok "auditing PR #$pr"
   local j base title body
-  j=$("${GH[@]}" pr view "$pr" --json baseRefName,title,body,closingIssuesReferences,commits)
+  j=$("${GH[@]}" pr view "$pr" --json baseRefName,title,body,commits)
   base=$(echo "$j" | jq -r .baseRefName)
   title=$(echo "$j" | jq -r .title)
   body=$(echo "$j" | jq -r .body)
