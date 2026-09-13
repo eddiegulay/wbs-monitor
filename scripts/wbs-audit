@@ -1,0 +1,221 @@
+#!/usr/bin/env bash
+# Fail-closed audits for plan-work / do-work.
+# Usage:
+#   scripts/wbs-audit audit-plan <epic-issue-number> [--repo OWNER/REPO]
+#   scripts/wbs-audit audit-ready <issue-number> [--repo OWNER/REPO]
+#   scripts/wbs-audit audit-pr <pr-number> [--repo OWNER/REPO]
+set -euo pipefail
+
+usage() {
+  sed -n '2,8p' "$0" | sed 's/^# //'
+  exit 2
+}
+
+REPO=""
+CMD="${1:-}"
+shift || true
+
+NUM=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --repo) REPO="$2"; shift 2 ;;
+    -h|--help) usage ;;
+    *)
+      if [[ -z "$NUM" ]]; then NUM="$1"; shift; else echo "Unknown arg: $1" >&2; usage; fi
+      ;;
+  esac
+done
+
+if [[ -z "$CMD" || -z "$NUM" ]]; then usage; fi
+
+GH=(gh)
+if [[ -n "$REPO" ]]; then GH=(gh -R "$REPO"); fi
+
+fail=0
+warn() { echo "WARN: $*" >&2; }
+err() { echo "FAIL: $*" >&2; fail=1; }
+ok() { echo "OK: $*"; }
+
+# --- helpers ---
+issue_json() {
+  "${GH[@]}" issue view "$1" --json number,title,body,labels,assignees,state
+}
+
+# Sub-issues via GraphQL (native parent/child). Falls back to body "Part of" / checklist links.
+list_child_numbers() {
+  local epic="$1"
+  local repo_full
+  if [[ -n "$REPO" ]]; then repo_full="$REPO"
+  else repo_full="$("${GH[@]}" repo view --json nameWithOwner -q .nameWithOwner)"
+  fi
+  local owner="${repo_full%%/*}"
+  local name="${repo_full#*/}"
+  local children
+  children=$(gh api graphql -f query='
+    query($o:String!,$n:String!,$num:Int!) {
+      repository(owner:$o,name:$n) {
+        issue(number:$num) {
+          subIssues(first:100) { nodes { number } }
+        }
+      }
+    }' -f o="$owner" -f n="$name" -F num="$epic" \
+    --jq '.data.repository.issue.subIssues.nodes[].number' 2>/dev/null || true)
+  if [[ -n "$children" ]]; then
+    echo "$children"
+    return
+  fi
+  # Fallback: markdown links to issues in epic body
+  "${GH[@]}" issue view "$epic" --json body -q .body \
+    | grep -oE '#[0-9]+' | tr -d '#' | sort -n | uniq
+}
+
+has_depends_line() {
+  local body="$1"
+  echo "$body" | grep -qiE '(^|\n)\s*(- )?Depends on[[:space:]]' \
+    || echo "$body" | grep -qiE '\(none\)'
+}
+
+has_ac() {
+  local body="$1"
+  echo "$body" | grep -qiE '(acceptance criteria|## AC\b|\bAC:)'
+}
+
+# --- audit-plan ---
+audit_plan() {
+  local epic="$NUM"
+  ok "auditing epic #$epic"
+  local epic_title
+  epic_title=$(issue_json "$epic" | jq -r .title)
+  ok "epic title: $epic_title"
+
+  local kids
+  kids=$(list_child_numbers "$epic")
+  if [[ -z "$kids" ]]; then
+    err "no sub-issues / child issue refs found under epic #$epic"
+  else
+    ok "children: $(echo "$kids" | tr '\n' ' ')"
+  fi
+
+  local n
+  for n in $kids; do
+    [[ "$n" == "$epic" ]] && continue
+    local j title body
+    j=$(issue_json "$n")
+    title=$(echo "$j" | jq -r .title)
+    body=$(echo "$j" | jq -r .body)
+
+    if ! echo "$title" | grep -qE '^\[[0-9]+(\.[0-9]+)*\]'; then
+      err "#$n title missing [WBS id] prefix: $title"
+    else
+      ok "#$n WBS title ok"
+    fi
+
+    if ! has_depends_line "$body"; then
+      err "#$n body missing Depends on … or (none)"
+    else
+      ok "#$n Depends on present"
+    fi
+
+    # Start/End should not be set at plan time; Projects V2 fields vary. Soft-warn via body keywords only.
+    if echo "$body" | grep -qiE 'Start date:[[:space:]]*[0-9]{4}-'; then
+      warn "#$n body already has a Start date (planning should leave dates empty)"
+    fi
+  done
+
+  # Type/Priority: soft check via issue types API if available
+  if ! "${GH[@]}" api "repos/{owner}/{repo}/issues/$epic" --jq .type 2>/dev/null | grep -vq null; then
+    warn "could not verify native Type/Priority fields (org may not expose them)"
+  fi
+
+  [[ "$fail" -eq 0 ]]
+}
+
+# --- audit-ready ---
+audit_ready() {
+  local n="$NUM"
+  ok "auditing ready #$n"
+  local j title body state
+  j=$(issue_json "$n")
+  title=$(echo "$j" | jq -r .title)
+  body=$(echo "$j" | jq -r .body)
+  state=$(echo "$j" | jq -r .state)
+  [[ "$state" == "OPEN" ]] || err "#$n is not OPEN ($state)"
+
+  if echo "$title" | grep -qE '^\[[0-9]+(\.[0-9]+)*\]'; then
+    if ! has_depends_line "$body"; then
+      err "#$n WBS leaf missing Depends on / (none)"
+    fi
+  fi
+
+  if ! has_ac "$body"; then
+    err "#$n missing Acceptance criteria section"
+  else
+    ok "AC present"
+  fi
+
+  # Blocked by: if listed, those issues must be closed
+  local blockers
+  blockers=$(echo "$body" | grep -oiE 'Blocked by #[0-9]+' | grep -oE '[0-9]+' || true)
+  local b
+  for b in $blockers; do
+    local st
+    st=$("${GH[@]}" issue view "$b" --json state -q .state)
+    if [[ "$st" != "CLOSED" ]]; then
+      err "#$n blocked by open #$b"
+    else
+      ok "blocker #$b closed"
+    fi
+  done
+
+  [[ "$fail" -eq 0 ]]
+}
+
+# --- audit-pr ---
+audit_pr() {
+  local pr="$NUM"
+  ok "auditing PR #$pr"
+  local j base title body
+  j=$("${GH[@]}" pr view "$pr" --json baseRefName,title,body,closingIssuesReferences,commits)
+  base=$(echo "$j" | jq -r .baseRefName)
+  title=$(echo "$j" | jq -r .title)
+  body=$(echo "$j" | jq -r .body)
+
+  if echo "$title$body" | grep -qE $'[\u2013\u2014]'; then
+    err "PR title/body contains en/em dash; use commas/parentheses/periods"
+  fi
+  # Also catch literal unicode if shell mangled: check common UTF-8 sequences via python
+  if python3 -c "import sys; t=sys.argv[1]; sys.exit(0 if ('\u2013' in t or '\u2014' in t) else 1)" "$title$body" 2>/dev/null; then
+    err "PR title/body contains en/em dash"
+  else
+    ok "no en/em dash in title/body"
+  fi
+
+  # If title looks like WBS leaf, base should be feature/ not develop/main
+  if echo "$title" | grep -qE '^\[[0-9]+(\.[0-9]+)*\]'; then
+    if [[ "$base" == "develop" || "$base" == "main" || "$base" == "master" ]]; then
+      err "WBS leaf PR base is '$base'; expected epic feature/<epic-n>-… branch"
+    elif [[ "$base" != feature/* ]]; then
+      warn "WBS leaf PR base '$base' is not feature/*; confirm epic isolation"
+    else
+      ok "base $base looks like epic integration branch"
+    fi
+  else
+    ok "non-WBS title; base=$base"
+  fi
+
+  [[ "$fail" -eq 0 ]]
+}
+
+case "$CMD" in
+  audit-plan) audit_plan ;;
+  audit-ready) audit_ready ;;
+  audit-pr) audit_pr ;;
+  *) usage ;;
+esac
+
+if [[ "$fail" -ne 0 ]]; then
+  echo "AUDIT FAILED" >&2
+  exit 1
+fi
+echo "AUDIT PASSED"
+exit 0
