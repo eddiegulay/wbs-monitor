@@ -1,35 +1,39 @@
 # wbs-monitor
 
-Agent skills for turning an ask into a **work breakdown** (`plan-work`) and turning a ready issue into a **reviewed PR** (`do-work`).
+Agent skills for turning an ask into a **work breakdown** (`plan-work`) and delivering planned work **fast and exactly to scope** (`do-work`).
 
-They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md` folders). Use them as a paired loop: plan first, then execute under gitflow with epic-isolated branches and board status updates.
+They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md` folders). Use them as a paired loop: plan first, then build.
 
 **License:** [MIT](./LICENSE)
-
-## Agent reliability (read this)
-
-Agents skip long handbooks. These skills are built so skips fail loudly:
-
-1. **Thin `SKILL.md` routers** — forced gate/step path only; deep rules stay in `reference/`.
-2. **Checklists** — `reference/checklists/*.md`. Fill and paste before the next gate/step. Unfilled = stop.
-3. **Fail-closed audits** — run before shipping issues or opening PRs:
-
-```bash
-./scripts/wbs-audit audit-plan <epic-issue-number> [--repo OWNER/REPO]
-./scripts/wbs-audit audit-ready <issue-number> [--repo OWNER/REPO]
-./scripts/wbs-audit audit-pr <pr-number> [--repo OWNER/REPO]
-```
-
-Non-zero exit means fix before continuing.
 
 ## Skills
 
 | Skill | Role |
 | --- | --- |
-| [`plan-work/`](./plan-work/) | Capture journey, stories, FR/NFR; survey; WBS; open epic + native sub-issues. No code. |
-| [`do-work/`](./do-work/) | Claim ready leaf; dates + board status; branch under epic isolation; PR into epic `feature/…` (not `develop`). Never self-merge / self-close. |
+| [`plan-work/`](./plan-work/) | Triage, scope, survey and decompose an ask through four gates (A: triage, B: scoping, C: survey, D: decompose), then ship it as an epic with native sub-issues. Ceremony scales with size: work package, small epic or large epic. Writes no code. |
+| [`do-work/`](./do-work/) | Build what the plan says, nothing more, and show it working. Takes a local plan file, a GitHub leaf issue, or an epic. |
 
-## Branching model
+## How do-work stays fast
+
+- **Scope lock.** The plan's ask and to-do items (or the issue's acceptance criteria) are the whole scope. Anything else found mid-flight goes on a **Noticed, not done** list.
+- **Say the cost first.** Two lines up front: the phases, how each is verified, and the estimate.
+- **One loop per phase.** Re-check the code, write it in the main session, verify with the phase's check, mark the to-do, report one line, move on.
+- **Read in parallel, write in one place.** Subagents read in parallel or build truly independent areas. Work that shares files is written by one context.
+- **Verification follows the user.** Default is one check per observable phase in the running system. Targeted tests only when the system cannot show it, never the full suite.
+- **One review pass at most,** only for money, permissions, shared contracts or destructive data. Reviews can never add scope.
+- **Stop conditions** for plan/code contradictions, destructive or outward-facing steps, repeated failures, and blown estimates.
+
+## Inputs to do-work
+
+| Input | Source of truth | Extra reference |
+| --- | --- | --- |
+| Local plan file (from `plan-feature`) | the plan's to-do table | none |
+| GitHub leaf issue | issue and board | `reference/github.md` |
+| Epic or programme | GitHub sub-issues | `reference/campaign.md`, `reference/agents.md`, `reference/cross-repo.md` |
+
+`plan-feature` is a separate skill and is not included in this repo. `do-work` works without it from GitHub issues and epics.
+
+## Branching model (GitHub inputs)
 
 ```text
 develop
@@ -38,36 +42,45 @@ develop
         └── wbs/<wbs-id>-<slug>
 ```
 
-Leaf work does not land on `develop`. When the epic is ready, one PR lands `feature/<epic-n>-…` into `develop`.
+Leaf work does not land on `develop`. When the epic is ready, one PR lands `feature/<epic-n>-…` into `develop`. Standalone work packages PR straight to `develop`. Details in `do-work/reference/branching.md`.
 
 ## Install (manual)
 
-**Cursor** (personal skills, all projects):
+**Claude Code** (personal skills, all projects):
 
 ```bash
 git clone https://github.com/eddiegulay/wbs-monitor.git /tmp/wbs-monitor
-mkdir -p ~/.cursor/skills
-rsync -a /tmp/wbs-monitor/plan-work/ ~/.cursor/skills/plan-work/
-rsync -a /tmp/wbs-monitor/do-work/ ~/.cursor/skills/do-work/
+mkdir -p ~/.claude/skills
+rsync -a --delete /tmp/wbs-monitor/plan-work/ ~/.claude/skills/plan-work/
+rsync -a --delete /tmp/wbs-monitor/do-work/ ~/.claude/skills/do-work/
 ```
 
-**Claude Code** (personal skills): same with `~/.claude/skills/`.
+**Cursor / other agents:** same with `~/.cursor/skills/` or `~/.agents/skills/`.
 
-Install to both locations when you use both products. Start a new agent session after installing so the skills are discovered.
-
-Also copy `scripts/wbs-audit` onto your PATH (or call it from the clone) so audits run.
+Start a new agent session after installing so the skills are discovered.
 
 ## How to use
 
-1. **Plan:** ask the agent to use `plan-work` on a task, issue number, or URL. Approve the plan before it opens issues. Agent must paste gate checklists and run `audit-plan`.
-2. **Execute:** ask the agent to use `do-work` (issue number, or omit to pick next ready leaf). Agent must paste step checklists and run `audit-ready` / `audit-pr`.
+1. **Plan:** ask the agent to use `plan-work` on a task, issue number, or URL. Approve the plan before it opens issues. It runs a post-create audit and fixes anything that fails.
+2. **Execute:** ask the agent to use `do-work` with a plan path, issue number, or epic number (omit to continue the current plan).
 3. **Review:** humans review and merge leaf PRs into the epic branch, then the epic PR into `develop`.
 
 Example prompts:
 
 - `Use plan-work on https://github.com/ORG/REPO/issues/123`
 - `Use do-work on #196`
-- `Use do-work` (pick next ready issue)
+- `Use do-work on docs/plans/billing-retries.md`
+- `Use do-work` (continue the current plan)
+
+## Optional: wbs-audit
+
+`scripts/wbs-audit` is a standalone checker for plans, ready issues and PRs. The skills do not require it.
+
+```bash
+./scripts/wbs-audit audit-plan <epic-issue-number> [--repo OWNER/REPO]
+./scripts/wbs-audit audit-ready <issue-number> [--repo OWNER/REPO]
+./scripts/wbs-audit audit-pr <pr-number> [--repo OWNER/REPO]
+```
 
 ## Copy this prompt (AI install)
 
@@ -75,10 +88,9 @@ Example prompts:
 Install the wbs-monitor agent skills from https://github.com/eddiegulay/wbs-monitor
 
 1. Clone the repo to a temp directory.
-2. Install both skills (rsync plan-work/ and do-work/ into ~/.cursor/skills/ and/or ~/.claude/skills/).
-3. Preserve the full skill trees (SKILL.md, reference/, checklists). Do not flatten.
-4. Ensure scripts/wbs-audit is executable and reachable.
-5. Confirm with ls and the first lines of each SKILL.md.
+2. Install both skills (rsync --delete plan-work/ and do-work/ into ~/.claude/skills/ and/or ~/.cursor/skills/ or ~/.agents/skills/).
+3. Preserve the full skill trees (SKILL.md and reference/). Do not flatten.
+4. Confirm with ls and the first lines of each SKILL.md.
 ```
 
 ## Repo layout
@@ -87,11 +99,11 @@ Install the wbs-monitor agent skills from https://github.com/eddiegulay/wbs-moni
 wbs-monitor/
   LICENSE
   README.md
-  scripts/wbs-audit
+  scripts/wbs-audit     # optional
   plan-work/
     SKILL.md
-    reference/          # plus checklists/
+    reference/
   do-work/
     SKILL.md
-    reference/          # plus checklists/
+    reference/
 ```
