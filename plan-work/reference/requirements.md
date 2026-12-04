@@ -41,7 +41,7 @@ Rules:
 ## How the spine connects to the tree
 
 - Epic acceptance criteria cite FR and NFR ids.
-- Each leaf carries a `**Serves:**` line next to its trace: journey stage and FR ids, or `enables FR-1` for a leaf that exists only so another can ship.
+- Each leaf carries a `**Serves:**` line next to its trace: journey stage and FR ids, always usable alone (`wbs.md`).
 - An FR with no leaf, or a leaf that serves no FR and enables none, means Gate B and Gate E disagree. Fix the one that is wrong.
 - The first shippable slice is the smallest set of leaves that completes the earliest owned journey stage.
 

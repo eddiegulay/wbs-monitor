@@ -18,6 +18,7 @@ They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md`
 - **Scope lock.** The ask is written down verbatim. Every leaf traces to it, or to another leaf that cannot ship without it. Anything else found in the survey goes on a **Noticed, not planned** list, never into the tree.
 - **Survey before planning.** The codebase is opened, not remembered. Callers and existing data that break when the change lands are planned work; adjacent bugs and cleanups are not.
 - **Decisions before issues.** Every choice that changes the code is asked and answered at plan time, so no leaf reaches `do-work` with an open question.
+- **Nothing risky to what is running.** Before adding a migration, env var, job or dependency, the plan checks what already exists and reuses it. New changes to shared state are additive; anything destructive needs your explicit answer and a rollback.
 - **Every leaf is usable on its own.** Work is sliced by capability, not by layer: after a leaf merges alone, someone can do or see something new. A piece that only exists for another leaf is folded into the first leaf that uses it.
 - **A leaf is one PR.** Each one names the files it touches, a size (S or M), acceptance criteria, and one **Pass when** check that can fail. Leaves that share files are merged into one; leaves with separate files can run in parallel.
 - **Light by default.** Customer journey, user stories and FR/NFR are written only for large epics.

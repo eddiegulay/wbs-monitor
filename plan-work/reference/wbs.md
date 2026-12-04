@@ -41,6 +41,7 @@ Every leaf carries all of these. A leaf missing one is not finished:
 | Acceptance criteria | Observable, checkable without reading the diff | The definition of done |
 | Pass when | One command or one action in the running system, and the passing result | The check the builder and the merge gate both run |
 | Depends on | WBS ids, or `(none)` | Hard sequence |
+| Operational impact | Only for a leaf touching a migration, config, env, job or dependency: the change, existing data, running system, rollback ([safe-change.md](safe-change.md)) | The builder adds nothing to shared state beyond this |
 
 ### Naming
 
@@ -74,7 +75,7 @@ Keep them apart when:
 - each is usable alone and a dependency edge separates them,
 - they live in different repos (the first is still usable: an API a caller can hit, even before the screen exists).
 
-A migration or a shared contract is not a reason to split. It ships inside the slice that first uses it, and that slice gets the review.
+An additive migration or a shared contract is not a reason to split. It ships inside the slice that first uses it, and that slice gets the review. A destructive step (a drop, a rename, a rewrite of rows) is never folded in: it is its own leaf, after the user approved it, and after the leaf that stops using the old shape ([safe-change.md](safe-change.md)).
 
 ### Touches
 
@@ -103,7 +104,7 @@ Not a check: "tests pass", "works as expected", "reviewed". If the only possible
 
 The leaves sum to exactly the Ask plus what it requires. Check both directions:
 
-- **Nothing missing:** every sentence of the Ask is traced by a leaf, and every dependent the survey marked "breaks without handling" has one.
+- **Nothing missing:** every sentence of the Ask is traced by a leaf, and every dependent the survey marked "breaks without handling" is covered by one (named in its Touches).
 - **Nothing extra:** every leaf has a trace. A leaf whose trace you have to argue for is Noticed.
 
 ## What the survey adds, and what it does not
@@ -167,7 +168,7 @@ A production backfill, a deploy, a flag flip, a vendor console change: an agent 
     Depends on: (none)
 
 1.2 Stored named templates send                                    S
-    Trace: Required by: Ask (212 stored templates have params = [] and would still fail)
+    Trace: Ask: "Make named-placeholder templates send" (212 stored templates have params = [])
     Delivers: after the backfill command runs, templates created before the fix send too
     Touches: core/templates/management/backfill_params.py, tests/core/test_backfill.py
     Pass when: the command run on a database copy leaves 0 named templates with empty params,
@@ -191,7 +192,8 @@ What this shows: two leaves, not six. A layered plan would have split out "extra
 - [ ] Every Pass when names a command or an action and could fail.
 - [ ] No two leaves without an edge between them share a path in Touches.
 - [ ] No leaf exists only for tests, docs or cleanup.
-- [ ] Every dependent the survey marked as breaking has a leaf; nothing from Noticed does.
+- [ ] Every dependent the survey marked as breaking is in some leaf's Touches; nothing from Noticed is.
+- [ ] Every added migration, env var, config key, job or dependency has a reuse line, is additive or has a Gate D answer, and its leaf has Operational impact.
 - [ ] No phase nodes, no single-child nodes.
 - [ ] Every edge is a hard dependency.
 - [ ] One leaf is named as proving the epic.

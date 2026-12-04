@@ -198,19 +198,23 @@ As each leaf clears review, and one leaf at a time (merges serialize):
 
 **Sweep.** Per-leaf cleanup gets skipped when an agent dies or a merge is retried, so do not rely on
 it alone. Run this in each repo at the start of a campaign, before selecting every wave, and before
-the epic gate. It deletes only what a merged PR proves is finished and reports the rest:
+the epic gate. It deletes a branch only when a merged PR has exactly that branch's tip commit, so a reused branch name with new commits is never touched, and it never forces a worktree with uncommitted changes. It reports the rest:
 
 ```bash
 cd <repo> && git fetch --prune -q && git worktree prune
 for b in $(git for-each-ref --format='%(refname:short)' 'refs/heads/wbs/*'); do
-  pr=$(gh pr list --head "$b" --state merged --json number -q '.[0].number')
-  if [ -n "$pr" ]; then
-    wt=$(git worktree list --porcelain | grep -B2 "^branch refs/heads/$b$" | sed -n 's/^worktree //p')
-    [ -n "$wt" ] && git worktree remove --force "$wt"
+  tip=$(git rev-parse "$b")
+  pr=$(gh pr list --head "$b" --state merged --json number,headRefOid \
+       -q "[.[] | select(.headRefOid == \"$tip\")][0].number // empty")
+  wt=$(git worktree list --porcelain | grep -B2 "^branch refs/heads/$b$" | sed -n 's/^worktree //p')
+  if [ -z "$pr" ]; then
+    echo "KEPT $b (no merged PR for its current tip)"
+  elif [ -n "$wt" ] && [ -n "$(git -C "$wt" status --porcelain)" ]; then
+    echo "KEPT $b (worktree $wt has uncommitted changes)"
+  else
+    [ -n "$wt" ] && git worktree remove "$wt"
     git branch -D "$b" && echo "removed $b (PR #$pr merged)"
     git push -q origin --delete "$b" 2>/dev/null || true
-  else
-    echo "KEPT $b (no merged PR)"
   fi
 done
 git worktree prune; git worktree list; git branch --list 'wbs/*'

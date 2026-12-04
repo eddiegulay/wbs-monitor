@@ -69,6 +69,10 @@ Every worktree and every `wbs/` branch is temporary. A merged leaf has no worktr
 - Before each new wave, and before reporting an epic done, run the sweep in `reference/campaign.md` section 6. `git worktree list` must show only the main clone plus leaves in flight, and `git branch --list 'wbs/*'` only branches with an open PR.
 - Anything the sweep keeps (a parked leaf, a branch with no merged PR) is listed in the final report with the reason, so nothing is left unexplained.
 
+## Shared state
+
+A migration, an env var, a config key, a background job, a dependency: add one only when the plan names it. If the work seems to need one the plan does not name, first look for what already serves. If nothing does, it is a decision the plan lacks: stop (plan file, single leaf) or park the leaf (epic). What the plan does name is built additively: old code keeps working on the new schema, and the app boots without the new setting.
+
 ## Subagents
 
 - **Read in parallel, write in one place.** Parallel read-only agents for discovery across many files or repos. One writer per area.

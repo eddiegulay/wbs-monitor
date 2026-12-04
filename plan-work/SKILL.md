@@ -23,7 +23,7 @@ You are planning, not building. **Write no implementation code.**
 The request is the scope. Write it down verbatim as **Ask** (the user's words, or the issue's title and the sentences that state what is wanted) and keep it at the top of the plan and the epic.
 
 - **Every leaf traces to the Ask.** Either to a sentence in it (`Ask: "..."`) or to another leaf that cannot ship without it (`Required by: 1.2`). Write the trace on the leaf.
-- **"Required" has one test: does the Ask break, or does something that works today break, if this is left out?** A caller of a function you change, existing rows in the old shape, a consumer of a column you rename: required, so they are leaves. An adjacent bug, a cleanup, a hardening idea, a nicer structure: not required.
+- **"Required" has one test: does the Ask break, or does something that works today break, if this is left out?** A caller of a function you change, existing rows in the old shape, a consumer of a column you rename: required, so they are in the tree, inside the leaf that makes the change or as their own leaf when usable alone. An adjacent bug, a cleanup, a hardening idea, a nicer structure: not required.
 - **Everything else goes on a `Noticed, not planned` list:** one line each, with `file:line`. Never a leaf, never an acceptance criterion, never an issue. The user may promote an item; you may not.
 - Research and subagents report facts. They do not add work.
 - If the Ask is unclear, ask. Do not widen it to be safe.
@@ -51,7 +51,7 @@ Gate E: decompose  -> usable slices with trace, Delivers, Touches, Size, Pass wh
         ship it    -> confirm in under 15 lines, create issues, audit
 ```
 
-Read `reference/wbs.md` before Gate E and `reference/shipping.md` plus `reference/issue-meta.md` before creating any issue. `reference/requirements.md` is for large epics only. `reference/workflow.md` is the one-page flow.
+Read `reference/wbs.md` before Gate E and `reference/shipping.md` plus `reference/issue-meta.md` before creating any issue. Read `reference/safe-change.md` whenever the plan touches schema, existing data, config, env, jobs or dependencies. `reference/requirements.md` is for large epics only. `reference/workflow.md` is the one-page flow.
 
 ## Gate A: triage
 
@@ -81,7 +81,14 @@ If you cannot write acceptance criteria, you do not understand the task. Read th
 2. **What gets touched?** Existing surfaces this will **change**, listed apart from what it will **create**. Include schema and existing rows, config, jobs, API contracts, provider integrations.
 3. **Who depends on what changes?** For each changed surface: who calls it, who reads it, what existing data is now in the wrong shape, what breaks silently. Grep the call sites; count them.
 
-Then sort every finding with the scope-lock test. **Breaks without handling: a leaf. Everything else: Noticed.** A survey that finds nothing unexpected is a normal result; say what you searched and move on.
+4. **Reuse before add.** Before the plan adds a migration, a table or column, an env var or config key, a background job, a queue, or a dependency, search for the one that already serves. Each addition that survives gets one line: what you searched, what exists, and why it does not serve. No line, no addition.
+5. **Current state of every shared thing the plan changes**, with `file:line`:
+   - schema: the table's current shape, the migration head, and who else reads or writes it;
+   - config and env: where it is loaded, and every place a new value must be set (`.env.example`, deploy manifests, CI, docs);
+   - jobs, queues, external providers: what runs today, on what schedule, against what.
+6. **What the repo cannot show.** Production row counts, deployed env values, traffic, who is mid-flow during a deploy. Never assume these. Each one that matters becomes a Gate D question or a human step.
+
+Then sort every finding with the scope-lock test. **Breaks without handling: in the tree. Everything else: Noticed.** A survey that finds nothing unexpected is a normal result; say what you searched and move on.
 
 If the survey shows the user's picture of the system is wrong, say so with `file:line` before planning on top of it.
 
@@ -95,6 +102,7 @@ Also record **how to run and check** the system: the commands that start it, the
 - One AskUserQuestion batch (1 to 4 questions), each with a recommended option first and its consequence. Two rounds is the limit unless an answer opens a new fork.
 - Record each answer under **Decisions** on the epic: the choice and the reason, one line.
 - Choices that do not change the code (go-live date, who runs the production step) are listed, not asked.
+- **Changes to shared state are additive by default** (`reference/safe-change.md`). The running system must keep working at every merge: old code runs on the new schema, and new code boots without the new env var because the default keeps today's behaviour. A drop, rename, type change, `NOT NULL` without a default, a required env var, or a rewrite of existing rows is planned only when the Ask cannot be met additively, and then only with an explicit answer here and a written rollback.
 - No "recommended defaults" and no written assumptions that agents will silently build on. If it is unverified and it changes the code, it is a question.
 
 ## Gate E: decompose
@@ -108,7 +116,7 @@ Read `reference/wbs.md`. Build the tree on what the survey found.
 
 - **Deliverables, not actions.** "Pre-send parameter guard", not "add validation". A leaf name that starts with a verb gets renamed.
 - **Sized for the agent that will build it.** `S`: one focused change in a few files. `M`: several files in one area. Anything that spans areas or cannot be checked with one check is split.
-- **Do not split further than that.** Every leaf costs a claim, a branch, a PR and a merge. Two leaves that touch the same files are one leaf, unless a dependency edge or a risk boundary (a migration, a contract others build on) forces them apart.
+- **Do not split further than that.** Every leaf costs a claim, a branch, a PR and a merge. Two leaves that touch the same files are one leaf. An additive migration ships inside the slice that first uses it. A destructive step the user approved at Gate D is its own leaf, after the leaf that stops using the old shape.
 - **Tests are not a leaf.** The test that proves a criterion ships in the leaf that makes it true.
 - **Every leaf carries**, and is incomplete without:
 
@@ -122,6 +130,7 @@ Read `reference/wbs.md`. Build the tree on what the survey found.
   | Acceptance criteria | Observable, checkable without reading the diff |
   | Pass when | One command or one action in the running system, and the result that passes. It must be able to fail. |
   | Depends on | WBS ids of hard predecessors, or `(none)` |
+  | Operational impact | Only when Touches includes a migration, config, env, job or dependency: what changes for the running system, why it is safe, how to roll back. |
 
 - **100% rule.** The leaves sum to the Ask plus what is required for it, no more and no less. Anything not in the tree is out of scope or Noticed.
 - **One leaf proves the epic.** Name the leaf whose check proves the epic acceptance criteria end to end. Add a separate integration leaf only when no leaf's own check can do it.
@@ -153,6 +162,7 @@ If the repo has no GitHub remote, write the plan to a file and say where. `do-wo
 - Every leaf is usable on its own once merged. No leaf is a partial step toward another.
 - No leaf says "improve", "harden", "clean up", "refactor" or "test coverage" without a criterion that names what becomes true.
 - No two parallel leaves touch the same file.
+- Every migration, env var, config key, job and dependency the plan adds has a reuse line, and every leaf that carries one has Operational impact. Nothing destructive without a Gate D answer.
 - The plan a human confirms fits on one screen.
 
 ## Hard rules
@@ -161,6 +171,8 @@ If the repo has no GitHub remote, write the plan to a file and say where. `do-wo
 - **Never fill in the survey from memory.** If you did not open the file, you do not know.
 - **Never plan a leaf for something that already exists.** Search first.
 - **Never turn a Noticed item into a leaf, a criterion, or an issue.** Only the user promotes.
+- **Never plan a migration, env var, job or dependency without checking what exists.** Reuse first; additive when new.
+- **Never plan a destructive change to shared state** (drop, rename, rewrite, required env var) without the user's explicit answer at Gate D and a rollback.
 - **Never ship an open decision.** Ask it or do not plan the leaf.
 - **Never encode sequence as phase nodes.** Order is `Depends on` per leaf.
 - **Leaves are native sub-issues with `[id]` titles.** Never a body checklist.

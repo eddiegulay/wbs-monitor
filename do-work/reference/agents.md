@@ -187,7 +187,9 @@ Do:
 
 Do not: claim or assign the issue, touch board status, merge anything, push to any branch
 other than your own, edit files outside your worktree, check out anything in the shared
-clone, or grow the diff past the AC.
+clone, or grow the diff past the AC. Add no migration, env var, config key, job or dependency
+that the leaf's Touches or Operational impact does not name. If the leaf cannot be finished
+without one, return status=partial and say what is needed and what already exists.
 
 Name every scratch file you write for this leaf alone: pr-<issue>-<wbs-id>.md, never pr.md.
 Other agents are writing to the same scratchpad directory right now.

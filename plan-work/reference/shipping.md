@@ -76,6 +76,8 @@ Epic does not close until #197 passes (it proves the criteria above end to end).
 - Changes: <existing surfaces>
 - Creates: <new surfaces>
 - Depends on what changes: <callers, readers, data, with counts>
+- Adds: <each new migration, env var, job or dependency: what was searched, why nothing existing serves>
+- Not known from the repo: <production counts, deployed values that matter>
 
 ## Out of scope
 
@@ -129,9 +131,10 @@ Rules:
 3. Context is two or three lines with paths from the survey. Do not restate the epic.
 4. `### Touches`, `### Acceptance criteria`, `### Pass when` and `### Predecessors` are all required. Roots write `Depends on: (none)`.
 5. **Dependencies are written once.** `Depends on <WBS id>` in the body, plus the native `blocked_by` relationship ([issue-meta.md](issue-meta.md)). Add a `### Blocked by` section with `Blocked by OWNER/REPO#N` lines only for predecessors in another repo, or for every predecessor when the org has no relationships API.
-6. (large) Add `**Serves:** <journey stage>, <story and FR ids>` under Trace.
-7. Close with `Part of #<epic>`.
-8. No em dashes or en dashes.
+6. A leaf whose Touches includes a migration, config, env, job or dependency adds `### Operational impact` after Pass when ([safe-change.md](safe-change.md)).
+7. (large) Add `**Serves:** <journey stage>, <story and FR ids>` under Trace.
+8. Close with `Part of #<epic>`.
+9. No em dashes or en dashes.
 
 ## Follow-up issues
 
@@ -218,6 +221,8 @@ Run after linking. Every check passes, or you fix it and re-run before reporting
 4. **Touches** present and names paths. No two leaves without a dependency between them share a path.
 5. **No open decision:** no "TBD", "to be decided", "assume", or question in a leaf body or in the epic's Decisions. A question mark inside the quoted Ask or a Trace line does not count.
 
+5a. **Operational impact** present on every leaf whose Touches names a migration, config, env, job or dependency path, with a rollback line. Nothing destructive unless the epic's Decisions records the approval.
+
 **Structure:**
 
 6. Native sub-issue count equals the number of leaves, and every leaf number is in the list.
@@ -249,6 +254,9 @@ gh api "repos/$REPO/issues/$EPIC/sub_issues?per_page=100" -q '.[].number' | whil
   for s in "Trace:" "Delivers:" "### Touches" "### Acceptance criteria" "### Pass when" "Depends on"; do
     echo "$body" | grep -q "$s" || { echo "FAIL #$n missing: $s"; exit 1; }
   done
+  if echo "$body" | sed -n '/### Touches/,/### Acceptance/p' | grep -Eiq 'migrat|\.env|settings|config|requirements|package\.json|pyproject'; then
+    echo "$body" | grep -q "### Operational impact" || { echo "FAIL #$n touches shared state, no Operational impact"; exit 1; }
+  fi
   test "$(echo "$meta" | jq '.assignees|length')" = "0" || { echo "FAIL #$n has assignees"; exit 1; }
 done
 echo "STRUCTURE OK"

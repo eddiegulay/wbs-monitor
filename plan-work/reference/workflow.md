@@ -20,9 +20,9 @@ Four ideas hold it together:
 | --- | --- | --- |
 | A: triage | Real, new, and how big? | Ask written verbatim, duplicate check, tier |
 | B: scope | What is true when this is done? | Outcome, acceptance criteria, out of scope |
-| C: survey | What exists and what depends on it? | Exists / close / nothing, touched surfaces, dependents with counts, how to run and check |
-| D: decide | Which choices change the code? | Decisions list, every item answered |
-| E: decompose | Can each piece be built and checked alone? | Leaves with trace, Touches, Size, acceptance criteria, Pass when, Depends on |
+| C: survey | What exists and what depends on it? | Exists / close / nothing, touched surfaces, dependents with counts, reuse lines, current state of shared things, how to run and check |
+| D: decide | Which choices change the code? | Decisions list, every item answered; anything destructive approved with a rollback |
+| E: decompose | Is each piece usable alone? | Leaves with trace, Delivers, Touches, Size, acceptance criteria, Pass when, Depends on |
 | Ship | Does GitHub match the plan? | Epic, native sub-issues, relationships, audit passed |
 
 Nothing moves forward until its output exists. If Gate C shows the work already exists, stop there: that is a successful plan.
@@ -33,7 +33,8 @@ The survey turns up more than the Ask needs. Sort each finding once:
 
 | Finding | Goes to |
 | --- | --- |
-| A caller, reader or consumer that breaks when the planned change lands | A leaf (`Required by: <id>`) |
+| A caller, reader or consumer that breaks when the planned change lands | Inside the leaf that makes the change; its own leaf only when usable alone |
+| Something that already serves what the plan wanted to add (a column, a setting, a job) | Reuse it; the addition is dropped |
 | Existing data left in the wrong shape by the change | A leaf, or a human step if it runs against production |
 | A choice between two ways to build it | Gate D, as a question |
 | A bug, smell, or improvement next to the work | Noticed, not planned |
