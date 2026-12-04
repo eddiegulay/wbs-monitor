@@ -188,6 +188,7 @@ As each leaf clears review, and one leaf at a time (merges serialize):
 5. **Prove it is gone.** The close-out is not finished until both of these print nothing for this
    leaf:
    ```bash
+   git -C <repo> fetch --prune -q
    git -C <repo> worktree list | grep '<wbs-id>-<slug>'
    git -C <repo> branch -a --list '*wbs/<wbs-id>-<slug>'
    ```
@@ -214,7 +215,7 @@ for b in $(git for-each-ref --format='%(refname:short)' 'refs/heads/wbs/*'); do
   else
     [ -n "$wt" ] && git worktree remove "$wt"
     git branch -D "$b" && echo "removed $b (PR #$pr merged)"
-    git push -q origin --delete "$b" 2>/dev/null || true
+    [ "$(git rev-parse -q --verify "origin/$b")" = "$tip" ] && git push -q origin --delete "$b"
   fi
 done
 git worktree prune; git worktree list; git branch --list 'wbs/*'

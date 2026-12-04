@@ -60,7 +60,7 @@ If either answer is no, redesign it as additive. When the Ask truly needs the de
 
 ## 5. On the leaf
 
-A leaf whose Touches includes a migration, config, env, job or dependency carries one more section:
+A leaf whose Touches includes a migration, existing data, config, env, job or dependency carries one more section:
 
 ```markdown
 ### Operational impact

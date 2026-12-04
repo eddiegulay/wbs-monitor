@@ -41,7 +41,7 @@ Every leaf carries all of these. A leaf missing one is not finished:
 | Acceptance criteria | Observable, checkable without reading the diff | The definition of done |
 | Pass when | One command or one action in the running system, and the passing result | The check the builder and the merge gate both run |
 | Depends on | WBS ids, or `(none)` | Hard sequence |
-| Operational impact | Only for a leaf touching a migration, config, env, job or dependency: the change, existing data, running system, rollback ([safe-change.md](safe-change.md)) | The builder adds nothing to shared state beyond this |
+| Operational impact | Only for a leaf touching a migration, existing data, config, env, job or dependency: the change, existing data, running system, rollback ([safe-change.md](safe-change.md)) | The builder adds nothing to shared state beyond this |
 
 ### Naming
 
@@ -75,7 +75,7 @@ Keep them apart when:
 - each is usable alone and a dependency edge separates them,
 - they live in different repos (the first is still usable: an API a caller can hit, even before the screen exists).
 
-An additive migration or a shared contract is not a reason to split. It ships inside the slice that first uses it, and that slice gets the review. A destructive step (a drop, a rename, a rewrite of rows) is never folded in: it is its own leaf, after the user approved it, and after the leaf that stops using the old shape ([safe-change.md](safe-change.md)).
+An additive migration or a shared contract is not a reason to split. It ships inside the slice that first uses it, and that slice gets the review. A destructive step (a drop, a rename) is never folded in. By default it is out of scope: the old shape stays, unused, and the epic says so. When the user approved it at Gate D, it is its own leaf after the leaf that stops using the old shape, and its Delivers line states what is gone and what was verified unaffected ([safe-change.md](safe-change.md)).
 
 ### Touches
 
@@ -174,6 +174,9 @@ A production backfill, a deploy, a flag flip, a vendor console change: an agent 
     Pass when: the command run on a database copy leaves 0 named templates with empty params,
                and a sandbox send of one of them returns 200
     Depends on: 1.1
+    Operational impact: rewrites `params` on the 212 rows where it is empty, no other row.
+               Idempotent, has a dry-run flag that prints the rows it would change. Rollback:
+               set `params` back to [] for the ids the run logged. Production run is a human step.
     Proves the epic.
 ```
 

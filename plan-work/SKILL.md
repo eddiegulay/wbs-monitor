@@ -116,7 +116,7 @@ Read `reference/wbs.md`. Build the tree on what the survey found.
 
 - **Deliverables, not actions.** "Pre-send parameter guard", not "add validation". A leaf name that starts with a verb gets renamed.
 - **Sized for the agent that will build it.** `S`: one focused change in a few files. `M`: several files in one area. Anything that spans areas or cannot be checked with one check is split.
-- **Do not split further than that.** Every leaf costs a claim, a branch, a PR and a merge. Two leaves that touch the same files are one leaf. An additive migration ships inside the slice that first uses it. A destructive step the user approved at Gate D is its own leaf, after the leaf that stops using the old shape.
+- **Do not split further than that.** Every leaf costs a claim, a branch, a PR and a merge. Two leaves that touch the same files are one leaf. An additive migration ships inside the slice that first uses it. A destructive step (a drop, a rename) is out of scope by default; when the user approved it at Gate D it is its own leaf, after the leaf that stops using the old shape.
 - **Tests are not a leaf.** The test that proves a criterion ships in the leaf that makes it true.
 - **Every leaf carries**, and is incomplete without:
 
@@ -130,7 +130,7 @@ Read `reference/wbs.md`. Build the tree on what the survey found.
   | Acceptance criteria | Observable, checkable without reading the diff |
   | Pass when | One command or one action in the running system, and the result that passes. It must be able to fail. |
   | Depends on | WBS ids of hard predecessors, or `(none)` |
-  | Operational impact | Only when Touches includes a migration, config, env, job or dependency: what changes for the running system, why it is safe, how to roll back. |
+  | Operational impact | Only when Touches includes a migration, existing data, config, env, job or dependency: what changes for the running system, why it is safe, how to roll back. |
 
 - **100% rule.** The leaves sum to the Ask plus what is required for it, no more and no less. Anything not in the tree is out of scope or Noticed.
 - **One leaf proves the epic.** Name the leaf whose check proves the epic acceptance criteria end to end. Add a separate integration leaf only when no leaf's own check can do it.
