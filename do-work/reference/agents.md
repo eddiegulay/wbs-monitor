@@ -165,7 +165,9 @@ Issue:         #<n> [<wbs-id>] <title>
 
 Epic:          #<E> <title>
 Outcome:       <one line>
-Serves:        <journey stage / story / FR this leaf serves>
+Trace:         <the leaf's Trace line: the part of the Ask it delivers, or what requires it>
+Pass when:     <the leaf's check, verbatim; or the one check you chose if the leaf has none>
+Run and check: <the epic's "How to run and check": start commands, test command, sandbox>
 Decisions that bind you:   <list>
 Out of scope, do not touch: <list>
 Predecessors, already merged: <wbs ids + what they landed>
@@ -177,7 +179,11 @@ Do:
      already done, or the files it names are gone, or the code contradicts the issue, STOP
      and return status=stale with what you found. Do not improvise a new plan.
   2. Implement exactly the acceptance criteria. Nothing adjacent.
-  3. Verify each criterion and record what you ran and what you observed.
+  3. Run the Pass when check from inside your worktree and record the command and what you
+     observed. If it needs the running system, start it from the worktree on a port and a
+     throwaway database of your own; never use a shared instance another agent may be
+     changing. Then confirm each criterion. If you cannot run the check here, return
+     status=partial and say exactly what you could not run. Do not report it as met.
   4. Open the PR into the base above, body per reference/pr.md, with "Closes #<n>".
 
 Do not: claim or assign the issue, touch board status, merge anything, push to any branch
@@ -191,10 +197,11 @@ Return exactly this block and nothing else:
 
 STATUS:   done | stale | blocked | partial
 PR:       <url or none>
+CHECK:    the Pass when command or action you ran, and the observed result
 AC:       one line per criterion: met|not-met, and the evidence
 TOUCHED:  every file path you changed
 TESTS:    what you added or changed, and why each one earns its place
-NOTES:    surprises, follow-ups worth opening, anything the next leaf should know
+NOTES:    noticed-not-done items with file:line, anything the next leaf should know
 ```
 
 ## Reviewer briefing
@@ -224,7 +231,7 @@ BLOCKING: numbered, each with file:line and the specific change needed
 ```
 
 **One round.** A `REJECT` goes back to the same implementer with the blocking list, and the fix
-merges on the implementer's report. Do not re-review. If the fix cannot be trusted without a second
+merges once the `Pass when` check passes on the new head. Do not re-review. If the fix cannot be trusted without a second
 look, the leaf was mis-scoped and should be parked once and reported, not cycled.
 
 **The reviewer can be wrong about the fix while being right about the defect.** Send the finding
@@ -244,7 +251,9 @@ up. So:
 - Never dispatch an agent to answer something the graph already answers.
 - **Review only on a risk trigger, one round, never a panel.** The programme's quality gate is the
   epic gate plus the integration leaf, not an opinion on every diff.
-- **Never re-review a fix.** One round is the budget.
+- **Never re-review a fix.** One round is the budget; the check re-run is what confirms it.
+- **Never read a diff into the supervisor to judge it.** Re-run the leaf's `Pass when` check instead
+  (`pr.md` merge gate). A command result is cheaper and harder to fool than a summary.
 - Do not re-dispatch a leaf that is parked. Parking is a decision, not a retry.
 - **Keep briefings and reports short.** A briefing that restates the epic, and a report that lists
   everything checked and found fine, both cost real money and neither changes a decision. Name the

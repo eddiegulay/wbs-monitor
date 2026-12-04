@@ -46,7 +46,7 @@ State in two lines: the phases you will run, how each is verified, and the estim
 
 1. **Re-check the code the phase names.** If it already exists or contradicts the plan, stop and report. Do not improvise a new plan.
 2. **Write the code in the main session.** Read the files once, change them, commit. Delegate implementation to a subagent only when the phase is in a separate area from everything else in flight (different repo or module, no shared files) and running it in parallel actually saves time. Phases that touch the same managers, models or modules are written sequentially by one context.
-3. **Verify with the phase's check**, as the user asked: in the running system by default, targeted tests only when the system cannot show it, never the full suite. Before running a check, name what result would fail it; if nothing could, skip it and say so. A check passed on code that has not been restarted or reloaded is not a pass.
+3. **Verify with the phase's check** (for a GitHub leaf, its `Pass when` line), as the user asked: in the running system by default, targeted tests only when the system cannot show it, never the full suite. Before running a check, name what result would fail it; if nothing could, skip it and say so. A check passed on code that has not been restarted or reloaded is not a pass.
 4. **Mark the to-do**: `code done` after commit, `verified` only after the check passed. Report one line to the user: what is now true, the commit, the check result.
 5. **Next phase.** Do not stop to ask between phases unless a stop condition fires.
 
@@ -56,12 +56,12 @@ If the user asked for code first: run step 2 for every phase, then one verificat
 
 - **Read in parallel, write in one place.** Parallel read-only agents for discovery across many files or repos. One writer per area.
 - **Brief like a peer**: the files, the exact change or question, the constraints that bind, the return shape. Never "read the plan and figure it out".
-- **No long unattended runs.** Do not chain phases inside one workflow or agent the user cannot see into. Run one phase, see the result, run the next. Use orchestration workflows only when the user asks for one.
-- **Never trust an agent's "pass".** Read the diff and the evidence yourself before marking `verified`. An agent's summary is a claim.
+- **No long unattended runs.** Do not chain phases inside one workflow or agent the user cannot see into. Run one phase, see the result, run the next. Use orchestration workflows only when the user asks for one. The one exception is campaign mode: handing over an epic is the user asking for waves to run unattended, and `reference/campaign.md` with the merge gate in `reference/pr.md` is what makes that safe.
+- **Never trust an agent's "pass".** An agent's summary is a claim. Before marking `verified`, see the check pass yourself: in the main session read the diff and run the check; in campaign mode the supervisor re-runs the leaf's `Pass when` check on the PR head (merge gate) instead of reading diffs into its own context.
 
 ## Review
 
-Default: none beyond your own read of the diff. One reviewer pass, on the final diff, when the change moves money, permissions, a shared contract, or destructive data. One round only. Blocking means wrong against the scope (see the scope lock), judged by you, not by the reviewer's label: any user-visible wrong copy or wrong number is blocking even if the reviewer calls it minor. Fixes are not re-reviewed.
+Default: none beyond your own read of the diff. One reviewer pass, on the final diff, when the change moves money, permissions, a shared contract, or destructive data. One round only. Blocking means wrong against the scope (see the scope lock), judged by you, not by the reviewer's label: any user-visible wrong copy or wrong number is blocking even if the reviewer calls it minor. Fixes are not re-reviewed: the fix is confirmed by re-running the check, and a fix that cannot be trusted that way means the leaf is parked and reported, not cycled. This is the only review rule; the references apply it and do not add rounds.
 
 ## Implementation standards
 
@@ -72,7 +72,7 @@ Default: none beyond your own read of the diff. One reviewer pass, on the final 
 Stop, report, and ask when:
 - the plan contradicts the code, or a phase needs a decision the plan does not contain;
 - the user's latest message conflicts with what you are doing;
-- anything destructive or outward-facing is next: a migration against a non-throwaway database, a push, a deploy, a secret, a shared-branch move, a real message to a real person;
+- anything destructive or outward-facing is next: a migration against a non-throwaway database, a deploy, a secret, a force push, a push or merge to `develop`, `main` or any branch you did not create, a real message to a real person. Not a stop: pushing your own leaf branch and opening its PR when the input is a GitHub issue, and in campaign mode merging a leaf PR into the epic integration branch after the merge gate passes. Nothing reaches `develop` without the human;
 - the same check fails twice after a fix;
 - verification time is running past the estimate you gave by 2x.
 

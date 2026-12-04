@@ -11,9 +11,10 @@ The UI surfaces these under the issue sidebar:
 - **Fields** (org issue fields): typically **Priority**, often **Effort**, Start / End dates, …
 - **Relationships**: blocked by / blocking (and parent/sub-issue elsewhere)
 
-Body `Depends on <WBS id>` and `Blocked by #N` stay required for `/do-work` parsing and for
-repos that lack Relationships. When Relationships are available, **also** write the native
-`blocked_by` edge so the sidebar is not empty.
+Body `Depends on <WBS id>` is required on every leaf for `/do-work` parsing. When Relationships
+are available, write the native `blocked_by` edge too; that pair is the whole dependency record.
+A body `Blocked by` line is written only for a predecessor in another repo, or when the org has no
+Relationships API.
 
 ## Discover once per ship (do not guess)
 
@@ -93,7 +94,6 @@ EOF
 | Epic | from triage / ask; else `Medium` | omit or `High` if large |
 | Leaf with Size S | `Medium` unless stated | `Low` |
 | Leaf with Size M | `Medium` | `Medium` |
-| Leaf with Size L | `Medium` | `High` |
 | Follow-up | `Low` | omit |
 
 If the plan or human named Urgent / P0 / P1, map onto the closest **exact** option name
@@ -119,8 +119,8 @@ gh api "repos/$REPO/issues/$N/issue-field-values" \
 
 Native Relationships replace an empty "None yet" sidebar. For every hard predecessor:
 
-1. Keep body lines: `Depends on <WBS id>` and `Blocked by #N` (required for `/do-work`).
-2. **Also** add the dependency via API (issue **database id**, not number):
+1. Keep the body line `Depends on <WBS id>` (required for `/do-work`).
+2. Add the dependency via API (issue **database id**, not number):
 
 ```bash
 # BLOCKER_ID = REST id of the predecessor issue
@@ -139,8 +139,7 @@ gh api "repos/$REPO/issues/$N/dependencies/blocked_by" --jq '.[].number'
 
 Parent/child is **not** a Relationships row: that is native sub-issues (`shipping.md`). Do both.
 
-Follow-ups: do not parent them; optionally leave Relationships empty, or link only in the epic
-body under Out of scope.
+Follow-ups (only when the user asked for one): do not parent them and leave Relationships empty.
 
 ## Projects (optional)
 
@@ -156,11 +155,12 @@ Still **do not** set workflow Status (Ready / In progress / …). `/do-work` own
 ## Sequence (meta after create)
 
 1. Discover types + fields.
-2. Create epic + leaves + follow-ups (with Type on create or immediate PATCH).
+2. Create epic + leaves (with Type on create or immediate PATCH).
 3. Link native sub-issues.
 4. Set Priority / Effort on each issue. Leave Start / End date empty.
-5. For each leaf predecessor: body `Blocked by #N` **and** `POST .../dependencies/blocked_by`.
-6. Finalize epic summary table + dependency section.
+5. For each leaf predecessor: `POST .../dependencies/blocked_by` (body `Blocked by` only for
+   cross-repo predecessors or when the API is unavailable).
+6. Finalize the epic summary table with issue numbers.
 7. Run post-create audit including meta checks.
 
 ## Post-create audit additions
@@ -170,7 +170,7 @@ Alongside `shipping.md` checks:
 1. Every shipped issue has `type.name` set (when org issue-types exist).
 2. Every shipped issue has Priority set (when a Priority issue field exists).
 3. Every leaf with a hard predecessor has that predecessor in
-   `GET .../issues/{n}/dependencies/blocked_by` (numbers match `Blocked by #N`).
+   `GET .../issues/{n}/dependencies/blocked_by` (titles match the `Depends on` WBS ids).
 4. No workflow Status set at plan time.
 5. No Start / End date field set at plan time.
 

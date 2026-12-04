@@ -102,7 +102,7 @@ Every acceptance criterion in the PR body carries **what you ran and what you ob
 
 Fewer tests means the suite catches less on its own. That is deliberate, and it is paid for
 elsewhere: risky leaves (money, permissions, contracts, destructive) get one review pass, every acceptance criterion carries
-observed evidence, the epic does not close until its integration leaf proves the journey end to
+observed evidence, the epic does not close until the leaf named on the epic proves the outcome end to
 end, and a human still reviews the epic before it reaches `develop`.
 
 What this does not license is skipping the check entirely. **Fewer tests, each of which actually

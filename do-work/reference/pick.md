@@ -38,9 +38,14 @@ All must hold:
    Standalone non-WBS chores may skip this only if there is no parent epic; if it has a parent
    epic, require the prefix.
 4. Enough context that someone cold could execute (paths, AC). If the body is a stub, not ready.
-5. **Parent spine (when parent epic exists, user-facing):** epic has Customer journey + User
-   stories + FR + NFR (or explicit internal-chore skip); leaf has **Serves:** (journey · story/FR
-   or `enables FR-n`). Missing → not ready / `/plan-work`.
+5. **No open decision.** A leaf body that says "TBD", "to be decided", or asks a question that
+   changes the code is not ready.
+
+`### Touches` and `### Pass when` are what current plans ship, and they make a leaf faster: Touches
+lets it share a wave, Pass when is the check you run. They are **not** Ready conditions. A leaf from
+an older plan without them is still Ready: take the check from its acceptance criteria at Step 4,
+and in a campaign run it alone (`campaign.md`). Likewise a journey, stories, FR/NFR or a `Serves:`
+line exist only on large epics; their absence never fails Ready.
 
 Failing Ready goes to Step 1b (`/plan-work`), not improvisation.
 
@@ -48,8 +53,9 @@ Failing Ready goes to Step 1b (`/plan-work`), not improvisation.
 
 Parse the body for:
 
-- `Blocked by #N` (every match)
 - `Depends on <WBS id>` (every id; ignore `(none)`)
+- `Blocked by #N` or `Blocked by OWNER/REPO#N` (every match; current plans write this only for
+  cross-repo predecessors, older plans for every one)
 
 A predecessor blocks this leaf while that predecessor issue is **still open**.
 

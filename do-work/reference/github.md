@@ -112,8 +112,8 @@ Report what you picked and, briefly, what you passed over and why. A silent pick
 ### Step 1b: not ready
 
 No acceptance criteria, missing predecessors section, missing `[WBS id]` title on a work package,
-an epic filed as if it were a leaf, or (for user-facing work) a parent epic missing customer
-journey / user stories / FR / NFR means a planning problem.
+an epic filed as if it were a leaf, or an open decision in the body means a planning problem. A
+missing journey, stories, FR/NFR, `Serves:`, `Touches` or `Pass when` is not one (`pick.md`).
 
 Invoke `/plan-work <number>` on it. That skill surveys, decomposes, and **asks the human before
 creating anything**. Once workable sub-issues exist, resume Step 1.
@@ -140,8 +140,8 @@ read the epic fully. Follow `reference/epic-context.md`.
 You must be able to state, before claiming:
 
 1. **Primary outcome** and epic-level acceptance criteria
-2. **Customer journey stage / user story / FR / NFR** this leaf serves (from epic + leaf
-   **Serves:**), or "internal chore / no journey"
+2. **What this leaf is for:** its `Trace` line (the part of the epic's Ask it delivers, or the
+   leaf that requires it). On a large epic, also the journey stage and FR from its `Serves:` line
 3. **Decisions / assumptions** that bind this leaf
 4. **Out of scope** (binding; do not expand into it)
 5. **Where this leaf sits in the flow**: predecessors, what it unblocks, first shippable slice,
@@ -165,8 +165,7 @@ gh issue edit <n> --add-assignee @me
 
 Immediately set **Start date** to today's local date and **End date** to the target completion
 date, following `reference/dates.md`. Do this only now, after claim, never during planning,
-triage, or Ready. If there is no explicit target and no S/M/L size, ask before claiming rather
-than inventing an end date.
+triage, or Ready. `dates.md` always yields an end date; do not stop to ask for one.
 
 For an epic leaf, inspect native sibling work packages and roll up boundary dates:
 
@@ -252,7 +251,8 @@ logic, no new coupling you would regret at scale.
 **Scope discipline.** Mid-flight discovery has exactly two legal moves:
 
 1. Genuinely part of this deliverable and missed: add it, say so in the PR.
-2. Not part of it: open a linked issue. Do not grow the diff.
+2. Not part of it: one line under **Noticed, not done** in the PR body, with `file:line`. Do not
+   grow the diff, and do not open an issue unless the user asks.
 
 ### Blast radius (outside the working tree)
 
@@ -267,7 +267,13 @@ Read before any migration, control run, or push.
 
 ## Step 6: Verify against the criteria
 
-Go through the acceptance criteria **one at a time** and exercise each one.
+**Run the leaf's `Pass when` check first.** It is the one check the plan chose because it can
+fail; record the command or action and what you observed. Before running it, name the result that
+would fail it. A leaf with no `Pass when` (older plan): pick the one check that proves the main
+criterion and say which.
+
+Then go through the acceptance criteria **one at a time** and confirm each is covered by that check
+or exercise it separately.
 
 Prefer the **running system** when the AC implies end-to-end behaviour. For pure model / library
 leaves, unit or contract tests named by the AC are enough; do not fake an E2E run. If the issue
@@ -343,7 +349,7 @@ feature, not for each leaf.
   agent, so a dead agent still leaves a truthful board.
 - **Never populate Start / End date during planning, triage, or Ready.** Set both only on claim;
   verify the values.
-- **Never invent an End date.** Use an explicit target or the S/M/L rule in `reference/dates.md`.
+- **Never invent an End date.** Use an explicit target or the size rule in `reference/dates.md`.
 - **Never miss epic date rollup.** First WBS claim sets epic Start; last sets epic End from the
   latest leaf target. Determine boundaries from native siblings, not WBS numbering.
 - **Never leave board status stale**, and never leave an issue silent. Claim, PR, merge, park, and

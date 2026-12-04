@@ -115,8 +115,10 @@ admitted. **Collision rules, all hard:**
   or column, and a leaf that reads it, never share a wave even when the graph allows it.
 - **Coupled leaves** (`Ships with`) are admitted **together or not at all**. See `cross-repo.md`.
 
-Touched paths come from the leaf body plus the Step 4 re-verification. If a leaf does not say what
-it touches, treat it as colliding with everything in its repo and run it alone.
+Touched paths come from the leaf's `### Touches` section plus the Step 4 re-verification. If a
+leaf does not say what it touches (an older plan), ask one read-only agent for the paths it will
+change before selecting the wave; if that is still unclear, treat it as colliding with everything in
+its repo and run it alone.
 
 **Wave width: default 3, hard cap 6.** Width is bounded by merge serialization and review capacity,
 not by how many leaves are ready. Without a subagent mechanism, width is 1 and everything else in
@@ -142,7 +144,8 @@ For each leaf in the wave, in one dispatch so they run concurrently:
 2. **Create the worktree** from the repo's integration branch (`branching.md`).
 3. **Dispatch an implementer agent** with the briefing in `agents.md`.
 4. When it returns, **decide whether it needs a review at all** (`agents.md` risk triggers). Most
-   leaves do not: they merge on the implementer's AC evidence. Dispatch a reviewer only for tenancy
+   leaves do not: they merge on the implementer's AC evidence and the supervisor's re-run of the
+   `Pass when` check (`pr.md` merge gate, item 4). Dispatch a reviewer only for tenancy
    or authorization, money, a contract others build on, something destructive or irreversible, or a
    leaf whose implementer flagged doubt. One round, no re-review.
 
@@ -187,8 +190,14 @@ As each leaf clears review, and one leaf at a time (merges serialize):
 
 **Merge order inside a wave is ascending WBS id**, so the epic branch history reads in plan order.
 
+**Wave check.** Each leaf passed alone; the wave has not passed together. After the last merge of a
+wave, on the epic branch head, run once the command-style `Pass when` checks of the leaves merged in
+that wave (one targeted run, not the full suite). A failure here is a merge interaction: hand it to
+the implementer of the later-merged leaf with the failing output. Do not select the next wave on a
+red epic branch.
+
 If a merge conflicts with the epic branch head, hand the leaf back to its implementer to rebase onto
-the new head, then merge on its report. Do not re-review a rebase. **Conflicts twice: park the leaf**
+the new head, then re-run its `Pass when` check and merge. Do not re-review a rebase. **Conflicts twice: park the leaf**
 and give it a solo wave later. Never resolve a conflict in the supervisor by guessing.
 
 **A leaf that fails does not stop the campaign.** Park it (`do-work:parked` comment with the
@@ -249,7 +258,7 @@ When every leaf of an epic is done:
 1. Confirm the **integration leaf** satisfied the epic acceptance criteria. If the epic says it does
    not close until `#X` proves parent AC, and `#X`'s evidence does not speak to those criteria,
    stop and say so.
-2. Run the programme-level journey proof if the epic names one.
+2. Run the end-to-end proof the epic names (`Epic does not close until`).
 3. Open **one** PR: `feature/<epic-n>-<slug>` into `develop`, carrying the epic outcome and the
    per-leaf evidence roll-up.
 4. Move the epic board to **In review**, comment the PR URL on the epic, and **stop**.
@@ -300,7 +309,8 @@ Stop the campaign, report, and ask. Do not work around any of these.
 - The **frontier is empty** with open leaves and nothing in flight (deadlock or a broken plan).
 - A leaf's plan is **stale** against the code in a way that changes other leaves. One stale leaf is
   a park; a stale premise is a stop.
-- A reviewer rejects the **same leaf twice**.
+- The **epic branch is red after a wave** (the wave check below fails) and the cause is not a
+  single leaf you can hand back.
 - Anything **destructive or outward-facing**: a migration against a database that is not a
   throwaway, a force push, a shared-branch move, a secret, a deploy, a production control run.
 - The **base branch is not what the epic assumed** (`develop` behind the active trunk).

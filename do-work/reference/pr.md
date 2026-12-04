@@ -21,6 +21,9 @@ Closes #<issue>
 - Out of scope left untouched: …
 - Ships-with: none | …
 
+## Pass when
+<the leaf's check, verbatim>. Ran: <command or action>. Observed: <result>.
+
 ## Acceptance criteria
 - [x] <criterion 1>. Evidence: <command/result or test name + outcome>
 - [x] <criterion 2>. Evidence: …
@@ -29,7 +32,7 @@ Closes #<issue>
 ## Scope
 - In leaf: …
 - Added mid-flight (still this deliverable): … | none
-- New issues opened: #… | none
+- Noticed, not done: <one line each, with file:line> | none
 
 ## Implementation notes
 - Reuse: <existing modules extended, or "none">
@@ -99,15 +102,25 @@ soft pass here is the whole campaign's quality problem.
 
 1. **If the leaf was reviewed, its blocking findings are resolved.** Most leaves are not reviewed at
    all: review happens only on a risk trigger (`agents.md`), and a leaf that trips none merges on the
-   implementer's AC evidence. Where a review did run, an unfixed REJECT never merges, and a fixed one
-   merges on the implementer's report. **Never re-review a fix**; one round is the budget.
+   implementer's AC evidence plus the check re-run in item 4. Where a review did run, an unfixed
+   REJECT never merges, and a fixed one merges once item 4 passes on the new head. **Never re-review
+   a fix**; one round is the budget (`SKILL.md`, Review).
 2. **The post-create audit above passed**, including the base being the epic integration branch.
 3. **Every acceptance criterion is ticked with observed evidence.** A criterion marked not met means
    abort, not merge.
-4. **CI is green**, or you state explicitly that the repo runs no checks on this base:
-   ```bash
-   gh pr checks <n> --repo <repo>
-   ```
+4. **The check passed where you can see it.** An implementer's "met" is a claim, so one of these
+   must be true:
+   - CI ran on this PR, is green, and covers the leaf's `Pass when` check:
+     ```bash
+     gh pr checks <n> --repo <repo>
+     ```
+   - or the supervisor re-ran the leaf's `Pass when` check on the PR head, in the leaf's worktree
+     before removing it, and saw it pass. **This is mandatory when the repo runs no checks on this
+     base**, and when `Pass when` is an action in the running system that CI does not perform. A
+     leaf with no `Pass when` uses the targeted test command from the implementer's report.
+
+   Record which one in the merge comment, with the command and the result. Run the command; do not
+   read the diff into the supervisor to judge it.
    Never merge over a failing check on the grounds that the failure looks unrelated. Baseline it
    first (`testing.md`); if it is genuinely pre-existing, say so in the merge comment with the
    baseline evidence.
@@ -115,7 +128,8 @@ soft pass here is the whole campaign's quality problem.
    ```bash
    gh pr view <n> --repo <repo> --json mergeable,mergeStateStatus
    ```
-   Conflicted means rebase and re-review, never merge with `--admin`.
+   Conflicted means the implementer rebases and item 4 runs again on the new head. That is a
+   re-run of the check, not a second review. Never merge with `--admin`.
 6. **Coupled partner ready** if this leaf ships with another (`cross-repo.md`). Both merge together
    or neither does.
 7. **No cross-repo wire broken:** the other repo's deployed code still works against this diff, or

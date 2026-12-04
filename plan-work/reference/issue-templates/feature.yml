@@ -55,53 +55,43 @@ body:
     attributes:
       label: Customer journey
       description: |
+        Large epics only. Leave blank otherwise.
         Ordered real-world stages a customer walks for this outcome. Mark which stages this work owns and what must not break upstream/downstream. Not engineering phases.
       placeholder: |
-        1. … → 2. … → 3. …
+        1. ... -> 2. ... -> 3. ...
         Owns:
         Must not break:
-    validations:
-      required: true
 
   - type: textarea
     id: stories
     attributes:
       label: User stories
       description: |
+        Large epics only. Leave blank otherwise.
         As a <role>, I want <capability>, so that <real-world outcome>. Map each to a journey stage. Roles are real people or system actors, not "we".
       placeholder: |
         - US-1 [stage] As a …, I want …, so that …
-      value: |
-        - US-1
-    validations:
-      required: true
 
   - type: textarea
     id: functional
     attributes:
       label: Functional requirements
       description: |
-        Checkable system behaviors derived from the stories. Concrete domain nouns; no implementation how. Cite story ids. Must fit the real world — a reviewer can verify without reading the diff.
+        Large epics only. Leave blank otherwise.
+        Checkable system behaviors derived from the stories. Concrete domain nouns; no implementation how. Cite story ids. Must fit the real world: a reviewer can verify without reading the diff.
       placeholder: |
         - FR-1 (US-1) When …, the system …
-      value: |
-        - FR-1
-    validations:
-      required: true
 
   - type: textarea
     id: nonfunctional
     attributes:
       label: Non-functional requirements
       description: |
-        Real-world constraints that bind this work (latency, reliability, security, compat, operability, …). Measurable or falsifiable — not slogans like "scalable" or "secure".
+        Large epics only. Leave blank otherwise.
+        Real-world constraints that bind this work (latency, reliability, security, compat, operability, …). Measurable or falsifiable, not slogans like "scalable" or "secure".
       placeholder: |
         - NFR-1 (Reliability) …
         - NFR-2 (Compat) …
-      value: |
-        - NFR-1
-    validations:
-      required: true
 
   - type: textarea
     id: existing
@@ -126,7 +116,7 @@ body:
       description: |
         Existing surfaces this will CHANGE, listed separately from what it will CREATE. Changed code is where the risk lives.
         Then, for each one: who else calls it, who else reads it, who relies on the current behavior, what existing data is now in the wrong shape (that is a backfill), and what would break silently rather than loudly.
-        Every side effect listed here must become a step in the outline below, or an explicit line in Out of scope.
+        Anything listed here that breaks without handling must become a step in the outline below. Anything else you noticed goes under Additional context, not into the outline.
       placeholder: |
         Changed:
         Created:
@@ -141,8 +131,8 @@ body:
       label: Implementation outline
       description: |
         A breakdown of the DELIVERABLES, not the actions. Name what will exist when this is done, not what someone will do. "Pre-send parameter guard", not "add validation".
-        Nest it, number it, and include the unglamorous half: migrations, backfills, updated callers, flags, docs, rollback.
-        Predecessor order (Depends on) should advance the customer journey in series — earliest journey win first — not only unlock modules. Do not name nodes as journey stages or Phase 1/2.
+        Number it, and include what the change breaks if left out: migrations, backfills, updated callers. Each item is one PR with its own files and one check that can fail.
+        Do not name nodes as phases or journey stages. Order is a Depends on line.
         No code.
       value: |
         1.
@@ -173,10 +163,11 @@ body:
     id: acceptance
     attributes:
       label: Acceptance criteria
-      description: Observable outcomes that prove this is done. Cite FR/NFR ids. Write them so a reviewer can check each one without reading the diff. For an epic, at least one criterion should need an end-to-end journey / integration proof (not satisfiable by a single leaf alone).
+      description: Observable outcomes that prove this is done. Write them so a reviewer can check each one without reading the diff. For an epic, at least one criterion should need an end-to-end proof. Add "Pass when:" with the one command or action that proves it.
       value: |
-        - [ ] (FR-…)
-        - [ ] (NFR-…)
+        - [ ]
+        - [ ]
+        Pass when:
     validations:
       required: true
 
@@ -198,10 +189,8 @@ body:
     attributes:
       label: Dependencies
       description: |
-        Hard predecessors only. On work-package issues use both forms:
-        - Depends on 1.1.1 (WBS id — required; use "(none)" if this leaf has no predecessor)
-        - Blocked by #123 (GitHub number — once the predecessor issue exists)
-        Soft preferences stay on the board only.
+        Hard predecessors only. On work-package issues write "Depends on 1.1" (WBS id), or "Depends on: (none)".
+        Add "Blocked by OWNER/REPO#123" only for a predecessor in another repo.
 
   - type: textarea
     id: risk

@@ -37,14 +37,15 @@ is user-owned, report `n/a`; do not replace them with labels or body prose.
 Use the first available source:
 
 1. An explicit target/deadline already stated by the human, issue, milestone, or parent epic.
-2. The leaf size:
-   - **S:** start date (one working day)
-   - **M:** fifth working day, counting the start date
-   - **L:** tenth working day, counting the start date
-3. No explicit target and no size: ask for the target end date before claiming. Do not invent one.
+2. The leaf size. Leaves are sized for one agent run, so the target is close:
+   - **S:** the start date
+   - **M:** the next working day
+   - **L** (older plans only) or **no size:** the second working day after the start date
 
-Weekends do not count as working days. These are target completion dates, not promises. Never
-silently shorten an explicit date to fit a size.
+There is always an answer, so never stop to ask for an end date. Weekends do not count as working
+days. These are target completion dates, not promises. Never shorten an explicit date to fit a size.
+If a leaf is still open past its End date when you next touch it, move the End date to that day's
+target by the same rule and say so in the comment.
 
 ## Write and verify
 

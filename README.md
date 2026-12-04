@@ -10,8 +10,17 @@ They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md`
 
 | Skill | Role |
 | --- | --- |
-| [`plan-work/`](./plan-work/) | Triage, scope, survey and decompose an ask through four gates (A: triage, B: scoping, C: survey, D: decompose), then ship it as an epic with native sub-issues. Ceremony scales with size: work package, small epic or large epic. Writes no code. |
+| [`plan-work/`](./plan-work/) | Turn an ask into the smallest plan that delivers exactly what was asked, through five gates (A: triage, B: scope, C: survey, D: decide, E: decompose), then ship it as an epic with native sub-issues. Ceremony scales with size: work package, small epic or large epic. Writes no code. |
 | [`do-work/`](./do-work/) | Build what the plan says, nothing more, and show it working. Takes a local plan file, a GitHub leaf issue, or an epic. |
+
+## How plan-work keeps plans small and buildable
+
+- **Scope lock.** The ask is written down verbatim. Every leaf traces to it, or to another leaf that cannot ship without it. Anything else found in the survey goes on a **Noticed, not planned** list, never into the tree.
+- **Survey before planning.** The codebase is opened, not remembered. Callers and existing data that break when the change lands are planned work; adjacent bugs and cleanups are not.
+- **Decisions before issues.** Every choice that changes the code is asked and answered at plan time, so no leaf reaches `do-work` with an open question.
+- **A leaf is one PR.** Each one names the files it touches, a size (S or M), acceptance criteria, and one **Pass when** check that can fail. Leaves that share files are merged into one; leaves with separate files can run in parallel.
+- **Light by default.** Customer journey, user stories and FR/NFR are written only for large epics.
+- **Audit on substance.** The post-create audit checks that each leaf can be built and checked, then the structure (native sub-issues, `[id]` titles, dependencies).
 
 ## How do-work stays fast
 
@@ -21,6 +30,7 @@ They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md`
 - **Read in parallel, write in one place.** Subagents read in parallel or build truly independent areas. Work that shares files is written by one context.
 - **Verification follows the user.** Default is one check per observable phase in the running system. Targeted tests only when the system cannot show it, never the full suite.
 - **One review pass at most,** only for money, permissions, shared contracts or destructive data. Reviews can never add scope.
+- **Checks are re-run, not trusted.** In campaign mode the supervisor re-runs each leaf's Pass when check on the PR head before merging, and runs the wave's checks together on the epic branch before starting the next wave.
 - **Stop conditions** for plan/code contradictions, destructive or outward-facing steps, repeated failures, and blown estimates.
 
 ## Inputs to do-work
@@ -63,7 +73,7 @@ Start a new agent session after installing so the skills are discovered.
 
 1. **Plan:** ask the agent to use `plan-work` on a task, issue number, or URL. Approve the plan before it opens issues. It runs a post-create audit and fixes anything that fails.
 2. **Execute:** ask the agent to use `do-work` with a plan path, issue number, or epic number (omit to continue the current plan).
-3. **Review:** humans review and merge leaf PRs into the epic branch, then the epic PR into `develop`.
+3. **Review:** for a single issue, a human reviews and merges the leaf PR. For an epic, `do-work` merges leaf PRs into the epic branch after its merge gate passes, and a human reviews the one epic PR into `develop`.
 
 Example prompts:
 

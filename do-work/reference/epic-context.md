@@ -22,13 +22,15 @@ Read the full epic body. Capture:
 
 | Section | Why you need it |
 | --- | --- |
-| Why / Outcome | What this leaf is in service of |
-| Customer journey / User stories / FR / NFR | Real-world spine; leaf **Serves:** must not contradict |
-| Acceptance criteria (epic) | Especially which **integration leaf** closes the epic; cite FR/NFR |
+| Ask / Outcome | What this leaf is in service of; the Ask is the scope |
+| Customer journey / User stories / FR / NFR | Large epics only. When present, leaf **Serves:** must not contradict. Absent is normal |
+| Acceptance criteria (epic) | Especially which leaf proves the epic (`Epic does not close until`) |
 | Decisions / assumptions / constraints | Binding; do not violate in the PR |
 | Out of scope | Binding; open a follow-up instead of growing the diff |
 | Work breakdown / summary table | Where this WBS id sits; siblings |
-| Dependencies table | Predecessors and what this leaf unblocks; journey stage advanced |
+| Work breakdown table (or Dependencies table on older epics) | Predecessors and what this leaf unblocks |
+| How to run and check | Start commands, test command, sandbox. Pass it to implementers |
+| Noticed, not planned | Known and deliberately not in scope. Do not fix these |
 | First shippable slice | Prefer these when picking; say if this leaf is on/off slice |
 | Blast radius / notes | Cross-repo, billing, flags, landmines |
 | **Integration branch** | Git branch leaves PR into (`feature/<epic-n>-…`); see `branching.md` |
@@ -76,7 +78,7 @@ In your run notes (and briefly in the claim comment), state:
 Epic: #E: <title>
 Integration branch: feature/<epic-n>-<slug>
 Outcome: …
-Journey stage / FR this leaf serves: …
+Trace (part of the Ask this leaf delivers): …
 This leaf: [WBS]: serves branch …; git branch wbs/<wbs-id>-<slug> -> PR into integration branch
 Predecessors: … (all closed / blocked on …)
 Unblocks: …

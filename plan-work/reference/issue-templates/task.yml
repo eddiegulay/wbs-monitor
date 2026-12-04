@@ -30,7 +30,7 @@ body:
     attributes:
       label: Non-functional requirements
       description: |
-        Constraints that bind this chore (safety, rollback, perf, no behavior change, …). Measurable or falsifiable. Skip only if truly none — say so.
+        Optional. Constraints that bind this chore (safety, rollback, perf, no behavior change). Measurable or falsifiable.
       placeholder: |
         - NFR-1 (Compat) Observable behavior unchanged for callers of X
         - NFR-2 (Operability) Rollback = revert migration Y
@@ -64,7 +64,7 @@ body:
     attributes:
       label: Implementation outline
       description: |
-        A breakdown of the deliverables, not the actions. Name what will be true when this is done. See project-management/wbs.md. No code.
+        A breakdown of the deliverables, not the actions. Name what will be true when this is done, and the files each item touches. No code.
       value: |
         1.
         2.
@@ -82,7 +82,7 @@ body:
     id: acceptance
     attributes:
       label: Acceptance criteria
-      description: How we know it is done. For a refactor this usually means behavior is unchanged and something specific is now true, for example "no call site reads details.placeholders directly".
+      description: How we know it is done. For a refactor this usually means behavior is unchanged and something specific is now true, for example "no call site reads details.placeholders directly". Add "Pass when:" with the one command or action that proves it.
       value: |
         - [ ]
         - [ ]
@@ -107,8 +107,8 @@ body:
     attributes:
       label: Dependencies
       description: |
-        Hard predecessors only. Use "Depends on 1.1.1" (WBS id) and "Blocked by #123" (issue number).
-        Roots say "Depends on: (none)". Soft preferences stay on the board.
+        Hard predecessors only. Use "Depends on 1.1" (WBS id); roots say "Depends on: (none)".
+        Add "Blocked by OWNER/REPO#123" only for a predecessor in another repo.
 
   - type: dropdown
     id: priority

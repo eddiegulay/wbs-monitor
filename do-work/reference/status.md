@@ -78,7 +78,7 @@ ambiguous labels.
 | Abort after claim: needs rework, still valid leaf | In progress | **Ready** |
 | Abort: must return to planning | In progress / Ready | **Backlog** (+ `/plan-work`) |
 | Campaign: leaf PR merged into the epic branch | In review | **Done** (supervisor, same close-out) |
-| Campaign: leaf parked after two rejects or a blocker | In progress | **Ready** (+ parked comment) |
+| Campaign: leaf parked (blocker, a review finding it cannot fix in one pass, or a second merge conflict) | In progress | **Ready** (+ parked comment) |
 | Campaign: every leaf done, epic PR opened into `develop` | In progress | **In review** (on the epic) |
 
 Skip no-ops (already on the target status). Never jump **Ready -> In review** without In progress
