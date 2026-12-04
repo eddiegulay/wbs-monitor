@@ -39,11 +39,9 @@ They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md`
 
 | Input | Source of truth | Extra reference |
 | --- | --- | --- |
-| Local plan file (from `plan-feature`) | the plan's to-do table | none |
+| Local plan file (from `plan-work`, when the repo has no GitHub remote) | the plan's to-do table | none |
 | GitHub leaf issue | issue and board | `reference/github.md` |
 | Epic or programme | GitHub sub-issues | `reference/campaign.md`, `reference/agents.md`, `reference/cross-repo.md` |
-
-`plan-feature` is a separate skill and is not included in this repo. `do-work` works without it from GitHub issues and epics.
 
 ## Branching model (GitHub inputs)
 

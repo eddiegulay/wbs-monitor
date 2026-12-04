@@ -1,6 +1,6 @@
 ---
 name: do-work
-description: "Deliver planned work fast and exactly to scope. Works from a local plan file (from plan-feature), a GitHub leaf issue, or an epic. The main session writes the code when the work shares files; subagents only read in parallel or build truly independent areas. Verification follows the user's stated preference (default: one check per observable phase, in the running system). Reviews are one pass and can never add scope. Use when asked to work on, implement, continue, or finish a plan, issue, epic, or feature."
+description: "Deliver planned work fast and exactly to scope. Works from a local plan file (from plan-work), a GitHub leaf issue, or an epic. The main session writes the code when the work shares files; subagents only read in parallel or build truly independent areas. Verification follows the user's stated preference (default: one check per observable phase, in the running system). Reviews are one pass and can never add scope. Use when asked to work on, implement, continue, or finish a plan, issue, epic, or feature."
 argument-hint: "[path to plan | issue number | epic number] (omit to continue the current plan)"
 allowed-tools:
   - Read
@@ -24,7 +24,7 @@ Build what the plan says, nothing more, and show it working. Speed comes from fe
 
 | Input | Source of truth for progress | Extra steps |
 | --- | --- | --- |
-| A plan file (local, from `plan-feature`) | the plan's to-do table | none |
+| A plan file (local, from `plan-work` when the repo has no GitHub remote) | the plan's to-do table | none |
 | A leaf issue | GitHub issue and board | `reference/github.md` (claim, dates, branch, PR) |
 | An epic or programme | GitHub sub-issues | `reference/campaign.md` on top of `reference/github.md` |
 
