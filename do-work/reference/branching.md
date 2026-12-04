@@ -57,6 +57,27 @@ Leaf PRs target this branch until the epic lands on develop.
 If the epic body lacked the Integration branch line, edit it in (or ask the human to) so the next
 run does not guess differently.
 
+## Parallel leaves: one worktree each
+
+When more than one leaf is in flight at once (campaign mode waves), a shared checkout is not an
+option: two agents on one working tree overwrite each other. Give every concurrent leaf its own
+git worktree, cut from the integration branch.
+
+```bash
+cd <repo>
+git fetch origin
+git worktree add -b wbs/<wbs-id>-<slug> \
+  ../.worktrees/<wbs-id>-<slug> origin/feature/<epic-n>-<slug>
+```
+
+- One worktree per leaf, one agent per worktree, never shared.
+- Cut from `origin/<integration branch>`, never a local trunk or a stale local copy.
+- Remove it when the leaf merges **or** parks, then `git worktree prune`. A leftover worktree blocks
+  the next `git worktree add` on that branch name.
+- The worktree is the agent's boundary: it does not edit files outside it.
+
+A single-leaf run does not need a worktree. Plain `git checkout -B` in the repo is fine.
+
 ## Leaf branch + PR
 
 ```bash
@@ -77,11 +98,13 @@ remote rejects dots, substitute `-` consistently (`wbs/1-2-3-…`) and note the 
 
 ## When does anything hit develop?
 
-- **Leaf merge:** human merges `wbs/…` -> `feature/<epic-n>-…`. Board **Done** for that leaf.
-  `develop` is untouched.
+- **Leaf merge:** `wbs/…` -> `feature/<epic-n>-…`. Board **Done** for that leaf. `develop` is
+  untouched. In leaf mode a human merges this; in campaign mode the supervisor merges it after the
+  merge gate in `pr.md` passes.
 - **Epic land:** when the epic is ready (integration leaf satisfied / human says ship), open
   **one** PR: `feature/<epic-n>-…` -> `develop`. That PR carries the epic outcome and closes or
-  references the epic per repo convention. You still do not merge it.
+  references the epic per repo convention. **You still do not merge it, in either mode.** Landing a
+  feature on the trunk is the human's decision and it is the one gate campaign mode never takes.
 - **Standalone** (no parent): leaf-style work uses `feature/<n>-…` -> `develop` directly.
 - **Hotfix:** unchanged (`main` + follow-up into `develop`).
 
@@ -123,3 +146,5 @@ half to `develop` alone.
 - **Never commit leaf work directly on the epic `feature/` branch.** Use `wbs/…`.
 - **Never land intermediate leaves on `develop`.** That is the pollution this model prevents.
 - **Never create a second integration branch name** for the same epic. Reuse the recorded one.
+- **Never run two concurrent leaves in one working tree.** One worktree per in-flight leaf.
+- **Never merge an epic branch into `develop`.** That gate stays human in every mode.

@@ -2,16 +2,25 @@
 
 Read this at Step 1. **Every filter runs even when the user passed an issue number.**
 
+In **campaign mode** these same filters define the ready frontier: a leaf is on the frontier when it
+passes Eligible, Ready, and Unblocked. The difference is what happens next. Leaf mode picks one and
+stops; campaign mode selects a whole wave from the frontier and keeps cycling. See `campaign.md`
+for wave selection, and read the Sort section here as frontier ordering.
+
 ## Filters (in order)
 
 ### 1. Eligible
 
 - State: open
-- **Unassigned** (or assigned only to you from a crashed run you are explicitly resuming)
+- **Unassigned** (or assigned only to you from a crashed run you are explicitly resuming, or claimed
+  by the supervisor for the wave now being dispatched)
+- **Not parked.** A leaf carrying a `do-work:parked` comment from the current campaign is out of the
+  frontier until a human clears it. Parking is a decision, not a retry queue
 - No **open** PR already referencing it (`gh pr list --search "linked:#N" --state open` or check
   timeline / `development` status)
-- **Not an epic container.** If it has native sub-issues, it is not a work package; pick a child
-  or send the epic to `/plan-work` if children are missing
+- **Not an epic container.** If it has native sub-issues, it is not a work package. In leaf mode,
+  pick a child, or send the epic to `/plan-work` if children are missing. **An epic passed as the
+  argument is not an error: it selects campaign mode** (`campaign.md`), which drives its children.
 - **Not a planning leftover:** skip labels `follow-up`, `needs-breakdown`, `needs-triage` (match
   whatever the repo actually uses; run `gh label list` first)
 
@@ -69,10 +78,15 @@ both and ask.
 1. Still never pick a blocked issue (already filtered).
 2. Prefer leaves on the parent epic's **first shippable slice** when that set is named and any of
    them are eligible.
-3. Within one epic: ascending **WBS id** (`[1.1.1]` before `[1.1.2]` before `[1.2.1]`).
-4. Across epics: do **not** sort by bare WBS id globally (ids collide). Prefer higher **priority**
+3. **Highest out-degree next:** the leaf that unblocks the most other leaves. Draining a leaf that
+   nothing depends on while a bottleneck sits ready is how a programme finishes late with most of
+   its work done. This matters most across repos, where one unmerged leaf can idle a whole repo.
+4. Within one epic: ascending **WBS id** (`[1.1.1]` before `[1.1.2]` before `[1.2.1]`).
+5. Across epics in the **same programme** (shared WBS numbering): the rules above already order
+   them; do not ask which epic to drain, drain the frontier.
+6. Across **unrelated** epics: do not sort by bare WBS id (ids collide). Prefer higher **priority**
    label (`URGENT`, `P0`..`P3`) or ask which epic to drain.
-5. Priority as final tiebreak inside the same epic.
+7. Priority as final tiebreak.
 
 ## Report
 

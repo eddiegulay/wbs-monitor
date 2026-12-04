@@ -36,14 +36,23 @@ Closes #<issue>
 - Coupling avoided: <brief, or "n/a">
 
 ## Test plan
-- [ ] <commands you ran>
+- [ ] <the targeted commands you ran, per reference/testing.md>
+- Tests added: <one line per test, and which AC it proves> | none, covered by <existing test>
 - Baselined against `origin/<base>`: yes / n/a. <notes>
 
 ## Risk / rollback
 <flags, migrations, how to turn off>
 ```
 
-Use `Closes #<n>` so merge closes the issue. **You** still do not merge or `gh issue close`.
+Use `Closes #<n>`. Note it will **not** auto-close a leaf issue: GitHub closes on merge to the
+default branch only, and leaf PRs target the epic integration branch. Keep the line regardless (it
+links PR to issue, and closes it when the epic reaches the trunk), and close the issue explicitly at
+close-out.
+
+**Who merges depends on the mode.** In leaf mode you never merge: the PR is the terminal state. In
+campaign mode the supervisor merges the leaf PR into the **epic integration branch** after the merge
+gate below passes, and then closes the issue explicitly. Nobody, in either mode, merges an
+epic branch into `develop` or closes an epic.
 
 ## Create
 
@@ -75,11 +84,68 @@ Every line must pass before you move the board to **In review** or report comple
 6. Ships-with partner linked if any.
 7. Diff respects `implementation.md` (no em/en dashes, no narrative comments, no needless
    duplication or coupling). Spot-check the diff.
+7b. Tests respect `testing.md`: every test maps to an acceptance criterion, and no test exists that
+   does not. Delete ceremony tests before opening, not after review asks.
 8. CI: checks have started, or you stated why they will not (`gh pr checks` / wait briefly).
 9. Issue comment posted with PR URL.
 10. Board status moved to **In review** (`status.md`).
 
 On any fail: fix (edit PR, retarget base, amend status) and re-run the audit.
+
+## Merge gate (campaign mode only, fail-closed)
+
+Before `gh pr merge`, every line must hold. This gate is what replaces the human leaf review, so a
+soft pass here is the whole campaign's quality problem.
+
+1. **If the leaf was reviewed, its blocking findings are resolved.** Most leaves are not reviewed at
+   all: review happens only on a risk trigger (`agents.md`), and a leaf that trips none merges on the
+   implementer's AC evidence. Where a review did run, an unfixed REJECT never merges, and a fixed one
+   merges on the implementer's report. **Never re-review a fix**; one round is the budget.
+2. **The post-create audit above passed**, including the base being the epic integration branch.
+3. **Every acceptance criterion is ticked with observed evidence.** A criterion marked not met means
+   abort, not merge.
+4. **CI is green**, or you state explicitly that the repo runs no checks on this base:
+   ```bash
+   gh pr checks <n> --repo <repo>
+   ```
+   Never merge over a failing check on the grounds that the failure looks unrelated. Baseline it
+   first (`testing.md`); if it is genuinely pre-existing, say so in the merge comment with the
+   baseline evidence.
+5. **Mergeable without conflict** against the current epic branch head:
+   ```bash
+   gh pr view <n> --repo <repo> --json mergeable,mergeStateStatus
+   ```
+   Conflicted means rebase and re-review, never merge with `--admin`.
+6. **Coupled partner ready** if this leaf ships with another (`cross-repo.md`). Both merge together
+   or neither does.
+7. **No cross-repo wire broken:** the other repo's deployed code still works against this diff, or
+   the diff is additive.
+
+Then:
+
+```bash
+gh pr merge <n> --repo <repo> --squash --delete-branch
+```
+
+Squash, so the epic branch carries one commit per WBS leaf and its history reads like the plan.
+Never `--admin`. Never `--auto` as a way to avoid waiting for the gate.
+
+After merging: **close the issue explicitly** (`gh issue close <n> --reason completed`, since
+`Closes #N` does not fire on a non-default base), move the board to **Done**, comment the outcome and
+the merge SHA on the issue, **remove the worktree and delete the local leaf branch**, update the epic
+campaign comment, and compact (`campaign.md`).
+
+`--delete-branch` above removes the **remote** branch only, so the local `wbs/…` branch has to go
+explicitly, in this close-out and not in some later run's preflight:
+
+```bash
+git -C <repo> worktree remove ../.worktrees/<wbs-id>-<slug> && git -C <repo> worktree prune
+git -C <repo> branch -D wbs/<wbs-id>-<slug>
+```
+
+`-D` rather than `-d`: a squash merge leaves the leaf tip outside the epic branch's ancestry, so git
+does not believe it is merged. That safety check is yours instead. Confirm the PR merged before
+forcing, and see `campaign.md` section 6 for the shared-clone checkout case.
 
 ## Partial delivery
 

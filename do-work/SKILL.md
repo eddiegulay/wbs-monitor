@@ -1,7 +1,7 @@
 ---
 name: do-work
-description: "Pick up the next ready issue and work it under gitflow with epic isolation: load the parent epic, claim it, set Start and End date metadata only when work starts, move board status through Ready to In progress to In review, re-verify the plan, implement on a leaf branch, and open a PR into the epic branch. Standalone issues PR into develop; only the finished epic lands on develop. Use when asked to work on, pick up, start, or implement an issue, or work through a backlog. Never closes its own issue or merges its own PR."
-argument-hint: "[issue number] (omit to pick the next ready issue)"
+description: "Deliver planned work fast and exactly to scope. Works from a local plan file (from plan-feature), a GitHub leaf issue, or an epic. The main session writes the code when the work shares files; subagents only read in parallel or build truly independent areas. Verification follows the user's stated preference (default: one check per observable phase, in the running system). Reviews are one pass and can never add scope. Use when asked to work on, implement, continue, or finish a plan, issue, epic, or feature."
+argument-hint: "[path to plan | issue number | epic number] (omit to continue the current plan)"
 allowed-tools:
   - Read
   - Write
@@ -16,66 +16,79 @@ allowed-tools:
   - TaskUpdate
 ---
 
-# Do work (router)
+# Do work
 
-Consume a ready issue into a reviewable PR. Planning is `/plan-work`.
+Build what the plan says, nothing more, and show it working. Speed comes from fewer handoffs, not more agents.
 
-**STOP rules (non-negotiable):**
-- **STOP** on a dirty working tree; ask; never stash.
-- **STOP** if the issue is not Ready/Unblocked/Eligible; do not claim.
-- **STOP** if epic context is missing or contradicts the leaf; ask.
-- **STOP** if an epic leaf PR would target `develop`/`main` (base must be epic `feature/…`).
-- **STOP** if any acceptance criterion cannot be met; abort hygiene (unassign, Ready/Backlog, comment).
-- **STOP** before merge/close: you never merge your own PR and never close your own issue.
-- **STOP** if `scripts/wbs-audit audit-ready <n>` or `audit-pr <pr>` exits non-zero (fix first).
+## Three inputs, one loop
 
-No em dashes or en dashes in code, comments, commits, PR bodies, or issue comments.
+| Input | Source of truth for progress | Extra steps |
+| --- | --- | --- |
+| A plan file (local, from `plan-feature`) | the plan's to-do table | none |
+| A leaf issue | GitHub issue and board | `reference/github.md` (claim, dates, branch, PR) |
+| An epic or programme | GitHub sub-issues | `reference/campaign.md` on top of `reference/github.md` |
 
-## Branching (short)
+Say which input you have before starting. The loop below is the same for all three.
 
-```
-develop
-  └── feature/<epic-n>-<slug>     epic integration (leaf PRs merge here)
-        └── wbs/<wbs-id>-<slug>   leaf branch
-```
+## The scope lock
 
-Standalone (no parent): PR into `develop`. Hotfix: ask first.
+The scope is the plan's Ask and its to-do items (or the issue's acceptance criteria). Nothing else.
 
-## Forced path
+- Mid-flight discovery has two legal moves: it is strictly required to finish an item (do it, say so), or it is not (one line under **Noticed, not done** in your report or the plan, with file:line). Never a new phase, never a "while I'm here".
+- Reviewer and agent findings follow the same rule. A finding is only actionable if the shipped change is wrong against the scope: wrong numbers, wrong user-visible behaviour, broken "must not change" items, or a project rule violated. Everything else is Noticed.
+- A new user message overrides the plan. Re-read it, update the plan's Ask and to-do, then continue. Do not keep executing a plan the user has moved past.
 
-At **every** step: Read the checklist, fill it, paste it, then proceed. Unfilled = **STOP**.
+## Before starting: say the cost
 
-### Step 0: Preflight
-- Read: `reference/checklists/preflight.md`, `reference/status.md`, `reference/dates.md`
-- Fetch/prune; discover board+dates; clean merged branches; WIP cap
+State in two lines: the phases you will run, how each is verified, and the estimate in minutes. If verification would take longer than the code, say so and offer the cheaper option. If the user has said how they want testing done ("no tests, browser at the end", "targeted tests only"), that is the plan; do not add gates.
 
-### Step 1: Pick
-- Read: `reference/pick.md`, `reference/checklists/pick.md`
-- Optional: `scripts/wbs-audit audit-ready <n>` before claim (must exit 0 when claiming a WBS leaf)
-- If not workable: run `/plan-work <n>`
+## The loop, per phase
 
-### Step 2: Epic context
-- Read: `reference/epic-context.md` (before claim)
+1. **Re-check the code the phase names.** If it already exists or contradicts the plan, stop and report. Do not improvise a new plan.
+2. **Write the code in the main session.** Read the files once, change them, commit. Delegate implementation to a subagent only when the phase is in a separate area from everything else in flight (different repo or module, no shared files) and running it in parallel actually saves time. Phases that touch the same managers, models or modules are written sequentially by one context.
+3. **Verify with the phase's check**, as the user asked: in the running system by default, targeted tests only when the system cannot show it, never the full suite. Before running a check, name what result would fail it; if nothing could, skip it and say so. A check passed on code that has not been restarted or reloaded is not a pass.
+4. **Mark the to-do**: `code done` after commit, `verified` only after the check passed. Report one line to the user: what is now true, the commit, the check result.
+5. **Next phase.** Do not stop to ask between phases unless a stop condition fires.
 
-### Step 3: Claim + dates + In progress
-- Read: `reference/dates.md`, `reference/checklists/claim.md`
-- Self-assign; set Start/End; Ready → In progress; comment
+If the user asked for code first: run step 2 for every phase, then one verification pass for all of them, then fix and re-check only what failed.
 
-### Step 4: Re-verify plan vs code
-- Part of claim checklist; stale plan → abort hygiene
+## Subagents
 
-### Step 5: Branch + implement
-- Read: `reference/branching.md`, `reference/implementation.md`, `reference/checklists/verify.md`
-- Cut branch; build only AC; mid-flight extras → linked issue
+- **Read in parallel, write in one place.** Parallel read-only agents for discovery across many files or repos. One writer per area.
+- **Brief like a peer**: the files, the exact change or question, the constraints that bind, the return shape. Never "read the plan and figure it out".
+- **No long unattended runs.** Do not chain phases inside one workflow or agent the user cannot see into. Run one phase, see the result, run the next. Use orchestration workflows only when the user asks for one.
+- **Never trust an agent's "pass".** Read the diff and the evidence yourself before marking `verified`. An agent's summary is a claim.
 
-### Step 6: Verify AC
-- Evidence per criterion (see verify checklist)
+## Review
 
-### Step 7: PR + In review
-- Read: `reference/pr.md`, `reference/checklists/pr.md`
-- Open PR; run `scripts/wbs-audit audit-pr <pr#>` (exit 0); In progress → In review
-- Do not merge; do not close
+Default: none beyond your own read of the diff. One reviewer pass, on the final diff, when the change moves money, permissions, a shared contract, or destructive data. One round only. Blocking means wrong against the scope (see the scope lock), judged by you, not by the reviewer's label: any user-visible wrong copy or wrong number is blocking even if the reviewer calls it minor. Fixes are not re-reviewed.
 
-## Abort hygiene
+## Implementation standards
 
-After claim, any stop: unassign yourself, status → Ready (or Backlog if replanning), comment why. Keep Start date as history.
+`reference/implementation.md`: no narrative comments, minimal docstrings, reuse before writing, no copied logic, no avoidable coupling, no new files the plan does not name. No em or en dashes anywhere. No attribution trailers in commits. Never `git stash`. Tests per `reference/testing.md`.
+
+## Stop conditions
+
+Stop, report, and ask when:
+- the plan contradicts the code, or a phase needs a decision the plan does not contain;
+- the user's latest message conflicts with what you are doing;
+- anything destructive or outward-facing is next: a migration against a non-throwaway database, a push, a deploy, a secret, a shared-branch move, a real message to a real person;
+- the same check fails twice after a fix;
+- verification time is running past the estimate you gave by 2x.
+
+## Reporting
+
+During: one line per phase (what is true now, commit, check result). End: what was built, what was verified and how, what was not verified, the Noticed list. Short. The user reads the report, not your process.
+
+## Reference map
+
+| When | File |
+| --- | --- |
+| Input is a GitHub issue | `reference/github.md` |
+| Input is an epic or programme | `reference/campaign.md`, `reference/agents.md`, `reference/cross-repo.md` |
+| Picking from a GitHub queue | `reference/pick.md`, `reference/epic-context.md` |
+| Claiming and dates | `reference/status.md`, `reference/dates.md` |
+| Branching | `reference/branching.md` |
+| Writing code | `reference/implementation.md` |
+| Tests | `reference/testing.md` |
+| Opening or merging a PR | `reference/pr.md` |

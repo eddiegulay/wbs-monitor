@@ -84,6 +84,13 @@ Projects grow. Favour boundaries that keep change local.
 When a design would couple two large areas for a small convenience, stop and either open a thin
 port, reuse an existing one, or ask. Coupling is expensive at scale; convenience is not worth it.
 
+## Tests: prove the criteria, write nothing else
+
+Test policy is in [testing.md](testing.md) and it binds every leaf. The short version: one test per
+acceptance criterion, at the outermost layer that proves it, and nothing else. Tests that prove no
+criterion are drag, not safety, and they get deleted before the PR opens rather than after review
+asks. Run targeted commands, not the full suite.
+
 ## Quick self-check before commit
 
 - [ ] No `—` or `–` in the diff
@@ -92,3 +99,4 @@ port, reuse an existing one, or ask. Coupling is expensive at scale; convenience
 - [ ] Docstrings absent or one-liners unless a real contract needs more
 - [ ] No new duplicated logic; searched first
 - [ ] No new tight coupling across unrelated domains
+- [ ] Every test I added maps to an acceptance criterion; no ceremony tests left behind

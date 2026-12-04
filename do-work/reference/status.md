@@ -19,9 +19,18 @@ Backlog -> Ready -> In progress -> In review -> Done
 | **Ready** | Workable leaf: AC + predecessors declared + unblocked enough to claim | Plan (optional) or **do-work Step 1c** |
 | **In progress** | Claimed; Start + End dates set; branch active | **do-work Step 3** |
 | **In review** | PR open against the leaf's integration base (epic `feature/…` or `develop`); awaiting human review | **do-work Step 7** |
-| **Done** | PR merged into that base (leaf into epic branch, or standalone/epic-land into `develop`) | **do-work Step 0** on later run, or human |
+| **Done** | PR merged into that base (leaf into epic branch, or standalone/epic-land into `develop`) | **do-work Step 0** on a later run, the **campaign supervisor** at leaf close-out, or a human |
 
 Never set **Done** because you opened a PR. Never set **In review** before the PR URL exists.
+
+**Mode changes who sets Done, not what it means.** In leaf mode, Done is set on a later run once a
+human has merged. In campaign mode the supervisor merges the leaf into the epic integration branch
+itself, and then sets Done in the same close-out (`campaign.md`). Either way Done means merged, and
+an epic reaches Done only when a human merges it into `develop`.
+
+**Parked** is not a status, it is a comment plus a return to Ready. A leaf the campaign could not
+finish is unassigned, moved back to **Ready**, and carries a `do-work:parked` comment with the
+reason. It stays off the frontier until a human clears it.
 
 Optional upstream column **Ideas** (or Inbox): treat like Backlog for execution. Move to Ready
 only when Ready filters pass.
@@ -68,6 +77,9 @@ ambiguous labels.
 | Step 0: linked PR merged since last run | In review (or In progress) | **Done** |
 | Abort after claim: needs rework, still valid leaf | In progress | **Ready** |
 | Abort: must return to planning | In progress / Ready | **Backlog** (+ `/plan-work`) |
+| Campaign: leaf PR merged into the epic branch | In review | **Done** (supervisor, same close-out) |
+| Campaign: leaf parked after two rejects or a blocker | In progress | **Ready** (+ parked comment) |
+| Campaign: every leaf done, epic PR opened into `develop` | In progress | **In review** (on the epic) |
 
 Skip no-ops (already on the target status). Never jump **Ready -> In review** without In progress
 unless you are recovering a crashed run that already had a PR. Then set **In review** and say so.
