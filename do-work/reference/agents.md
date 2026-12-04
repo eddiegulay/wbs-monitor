@@ -190,6 +190,7 @@ other than your own, edit files outside your worktree, check out anything in the
 clone, or grow the diff past the AC. Add no migration, env var, config key, job or dependency
 that the leaf's Touches or Operational impact does not name. If the leaf cannot be finished
 without one, return status=partial and say what is needed and what already exists.
+The merge gate compares your changed files with the leaf's Touches list and rejects the rest.
 
 Name every scratch file you write for this leaf alone: pr-<issue>-<wbs-id>.md, never pr.md.
 Other agents are writing to the same scratchpad directory right now.

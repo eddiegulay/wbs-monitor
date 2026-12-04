@@ -71,7 +71,7 @@ Every worktree and every `wbs/` branch is temporary. A merged leaf has no worktr
 
 ## Shared state
 
-A migration, an env var, a config key, a background job, a dependency: add one only when the plan names it. If the work seems to need one the plan does not name, first look for what already serves. If nothing does, it is a decision the plan lacks: stop (plan file, single leaf) or park the leaf (epic). What the plan does name is built additively: old code keeps working on the new schema, and the app boots without the new setting.
+A migration, an env var, a config key, a background job, a dependency: add one only when the plan names it. If the work seems to need one the plan does not name, first look for what already serves. If nothing does, it is a decision the plan lacks: stop (plan file, single leaf) or park the leaf (epic). What the plan does name is built additively: old code keeps working on the new schema, and the app boots without the new setting. The merge gate checks this mechanically: a diff that touches a migration, env, config, job or dependency file the leaf does not list does not merge (`reference/pr.md`, item 8).
 
 ## Subagents
 
