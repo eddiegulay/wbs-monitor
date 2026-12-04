@@ -52,6 +52,23 @@ State in two lines: the phases you will run, how each is verified, and the estim
 
 If the user asked for code first: run step 2 for every phase, then one verification pass for all of them, then fix and re-check only what failed.
 
+## Run to completion
+
+Once started, keep going until the whole input is delivered: every phase of a plan file, or every leaf of an epic up to the epic PR into `develop`. That PR is the one place the work waits for the human.
+
+- A finished phase, leaf or wave gets one report line, never a question. No "shall I continue", no pause for approval of the cost statement, no check-in between waves.
+- The only things that end a run early are the stop conditions below.
+- In an epic, a failure in one leaf is not a stop: park that leaf, say why, and carry on with every leaf that does not depend on it (`reference/campaign.md`).
+- A leaf issue that belongs to an epic is still one leaf. To run the epic, pass the epic.
+
+## Leave nothing behind
+
+Every worktree and every `wbs/` branch is temporary. A merged leaf has no worktree, no local branch and no remote branch, and that is part of merging it, not a later tidy-up.
+
+- Merge, then in the same step: remove the worktree, delete the local branch, confirm the remote branch is gone.
+- Before each new wave, and before reporting an epic done, run the sweep in `reference/campaign.md` section 6. `git worktree list` must show only the main clone plus leaves in flight, and `git branch --list 'wbs/*'` only branches with an open PR.
+- Anything the sweep keeps (a parked leaf, a branch with no merged PR) is listed in the final report with the reason, so nothing is left unexplained.
+
 ## Subagents
 
 - **Read in parallel, write in one place.** Parallel read-only agents for discovery across many files or repos. One writer per area.
@@ -73,8 +90,8 @@ Stop, report, and ask when:
 - the plan contradicts the code, or a phase needs a decision the plan does not contain;
 - the user's latest message conflicts with what you are doing;
 - anything destructive or outward-facing is next: a migration against a non-throwaway database, a push, a deploy, a secret, a shared-branch move, a real message to a real person. Two exceptions, for GitHub inputs only: when the input is a leaf issue, pushing your own leaf branch and opening its PR is the expected end of the work; and in campaign mode, merging a leaf PR into the epic integration branch after the merge gate passes. With a local plan file every push is still a stop. Force pushes and anything reaching `develop` or `main` always stop;
-- the same check fails twice after a fix;
-- verification time is running past the estimate you gave by 2x.
+- the same check fails twice after a fix (in an epic: park that leaf and continue; stop only if nothing else can proceed);
+- verification time is running past the estimate you gave by 2x (plan files and single leaves only; an epic reports it and continues).
 
 ## Reporting
 

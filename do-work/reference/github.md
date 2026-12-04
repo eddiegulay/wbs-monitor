@@ -50,7 +50,8 @@ For each merged PR:
 1. Move linked issues to **Done** on the board (status field / labels) if not already. Do **not**
    `gh issue close` yourself if GitHub already closed them via `Closes #N`. If they are still open
    after merge, comment and ask; do not silently close.
-2. Delete the local branch and the remote branch if it still exists. Report what you cleaned.
+2. Remove its worktree if one is left, then delete the local branch and the remote branch if it
+   still exists. Report what you cleaned. The sweep in `campaign.md` section 6 does all three.
    - Head `wbs/…` merged into `feature/<epic-…>`: delete the `wbs/` branch only. Keep the epic
      `feature/` branch.
    - Head `feature/<epic-…>` merged into `develop`: delete the epic feature branch (leaves should
@@ -324,12 +325,12 @@ and you do not merge the PR.
 Report: epic outcome this served, Start and target End dates, what you built, AC evidence, status
 transitions you made, anything you could not verify, anything you opened.
 
-Then re-run the pick filters and **ask** whether to continue, using AskUserQuestion. Show the next
-issue, note the unreviewed PR, respect the WIP cap. Do not roll into the next issue unasked.
+Then end the run. Do not ask whether to continue: a leaf was requested and it is delivered. Name the
+next ready leaf in one line so the user can pass it, or pass the epic to run the rest.
 
 **Campaign mode does not stop here.** The supervisor takes the returned leaf through the merge gate
 (`reference/pr.md`), merges it into the epic integration branch, marks it Done, comments, removes
-the worktree, compacts, and continues the cycle. It stops only at the epic gate or a stop condition
+the worktree and deletes the leaf branch (local and remote), compacts, and continues the cycle. It stops only at the epic gate or a stop condition
 in `reference/campaign.md`, and it does not ask permission between leaves: the user asked for the
 feature, not for each leaf.
 

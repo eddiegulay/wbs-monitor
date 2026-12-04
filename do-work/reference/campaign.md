@@ -185,10 +185,44 @@ As each leaf clears review, and one leaf at a time (merges serialize):
      the shared clone despite being told not to, `git -C <repo> rev-parse --abbrev-ref HEAD` shows it:
      restore the clone to its trunk first, after confirming it is clean. Removing the worktree does
      not undo a checkout someone made in the shared clone.
-5. **Update the campaign comment** on that repo's epic (section 9).
-6. **Compact** (section 7). The leaf is finished; nothing about it needs to stay in context.
+5. **Prove it is gone.** The close-out is not finished until both of these print nothing for this
+   leaf:
+   ```bash
+   git -C <repo> worktree list | grep '<wbs-id>-<slug>'
+   git -C <repo> branch -a --list '*wbs/<wbs-id>-<slug>'
+   ```
+6. **Update the campaign comment** on that repo's epic (section 9).
+7. **Compact** (section 7). The leaf is finished; nothing about it needs to stay in context.
 
 **Merge order inside a wave is ascending WBS id**, so the epic branch history reads in plan order.
+
+**Sweep.** Per-leaf cleanup gets skipped when an agent dies or a merge is retried, so do not rely on
+it alone. Run this in each repo at the start of a campaign, before selecting every wave, and before
+the epic gate. It deletes only what a merged PR proves is finished and reports the rest:
+
+```bash
+cd <repo> && git fetch --prune -q && git worktree prune
+for b in $(git for-each-ref --format='%(refname:short)' 'refs/heads/wbs/*'); do
+  pr=$(gh pr list --head "$b" --state merged --json number -q '.[0].number')
+  if [ -n "$pr" ]; then
+    wt=$(git worktree list --porcelain | grep -B2 "^branch refs/heads/$b$" | sed -n 's/^worktree //p')
+    [ -n "$wt" ] && git worktree remove --force "$wt"
+    git branch -D "$b" && echo "removed $b (PR #$pr merged)"
+    git push -q origin --delete "$b" 2>/dev/null || true
+  else
+    echo "KEPT $b (no merged PR)"
+  fi
+done
+git worktree prune; git worktree list; git branch --list 'wbs/*'
+```
+
+After the sweep, the worktree list is the main clone plus leaves in flight, and every remaining
+`wbs/` branch has an open PR or is a parked leaf. Anything else it kept: say what it is in the report
+and leave it; an unmerged branch may be someone's work. The wave-check worktree and any reviewer
+worktree are removed by whoever created them, in the same step that used them.
+
+A **parked** leaf loses its worktree at once. Its branch is pushed first if it has commits, then the
+local branch is deleted, so the work survives on the remote and the clone stays clean.
 
 **Wave check.** Each leaf passed alone; the wave has not passed together. After the last merge of a
 wave, on the epic branch head, run once the command-style `Pass when` checks of the leaves merged in
@@ -263,7 +297,9 @@ When every leaf of an epic is done:
 2. Run the end-to-end proof the epic names (`Epic does not close until`).
 3. Open **one** PR: `feature/<epic-n>-<slug>` into `develop`, carrying the epic outcome and the
    per-leaf evidence roll-up.
-4. Move the epic board to **In review**, comment the PR URL on the epic, and **stop**.
+4. Run the sweep (section 6). At this point the repo has no `wbs/` branch and no worktree for this
+   epic except parked leaves, which you list.
+5. Move the epic board to **In review**, comment the PR URL on the epic, and **stop**.
 
 **You never merge the epic into `develop`, and you never close an epic.** Shipping a feature into
 the trunk is the human's call. That is the review gate the campaign preserves in exchange for
