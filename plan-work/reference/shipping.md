@@ -45,11 +45,10 @@ One PR lands it into `develop` when the epic is ready.
 
 | Leaf | Issue | Size | Depends on |
 | --- | --- | --- | --- |
-| 1.1 Named-placeholder extraction | #196 | S | (none) |
-| 1.2 Dispatch body parameters for named placeholders | #197 | M | 1.1 |
-| 1.3 Stored-template backfill command | #198 | S | 1.1 |
+| 1.1 Named-placeholder templates send | #196 | M | (none) |
+| 1.2 Stored named templates send | #197 | S | 1.1 |
 
-**3 work packages**, tracked as native sub-issues of this epic.
+**2 work packages**, tracked as native sub-issues of this epic.
 
 ## Outcome
 
@@ -65,7 +64,7 @@ Epic does not close until #197 passes (it proves the criteria above end to end).
 ## Decisions
 
 - <choice>: <reason>
-- Human step: run the backfill command on production, after 1.3.
+- Human step: run the backfill command on production, after 1.2.
 
 ## How to run and check
 
@@ -98,9 +97,10 @@ Notes:
 ## The leaf body
 
 ```markdown
-**Parent:** #195, WBS `1.2`
+**Parent:** #195, WBS `1.1`
 **Size:** M
 **Trace:** Ask: "Sends fail with Meta error #132000"
+**Delivers:** A merchant who creates a template with named placeholders can send it.
 
 Dispatch builds body parameters from the stored params list (`dispatch/meta/payload.py:88`),
 which is empty for named templates.
@@ -117,7 +117,7 @@ which is empty for named templates.
 Sandbox send of template "order_update" returns 200 and the request log shows 2 body parameters.
 
 ### Predecessors
-Depends on 1.1
+Depends on: (none)
 
 Part of #195
 ```
@@ -125,7 +125,7 @@ Part of #195
 Rules:
 
 1. Title is `[<WBS id>] <deliverable name>`. Without the bracketed id, `Depends on 1.1` cannot be resolved.
-2. `**Trace:**` is either `Ask: "<quoted>"` or `Required by: <WBS id> (<what breaks>)`.
+2. `**Trace:**` is either `Ask: "<quoted>"` or `Required by: <WBS id> (<what breaks>)`. `**Delivers:**` is one sentence saying who can do or see what once this leaf alone has merged.
 3. Context is two or three lines with paths from the survey. Do not restate the epic.
 4. `### Touches`, `### Acceptance criteria`, `### Pass when` and `### Predecessors` are all required. Roots write `Depends on: (none)`.
 5. **Dependencies are written once.** `Depends on <WBS id>` in the body, plus the native `blocked_by` relationship ([issue-meta.md](issue-meta.md)). Add a `### Blocked by` section with `Blocked by OWNER/REPO#N` lines only for predecessors in another repo, or for every predecessor when the org has no relationships API.
@@ -212,7 +212,7 @@ Run after linking. Every check passes, or you fix it and re-run before reporting
 
 **Substance, per leaf (read each body):**
 
-1. **Trace** present, and it quotes the Ask or names a leaf that exists.
+1. **Trace** present, and it quotes the Ask or names a leaf that exists. **Delivers** present, names something a person or caller can do or see, and does not rely on another open leaf.
 2. **Acceptance criteria** present, and each one is observable without reading the diff. "Works", "handled", "improved" fail.
 3. **Pass when** present, names a command or an action, and could fail.
 4. **Touches** present and names paths. No two leaves without a dependency between them share a path.
@@ -246,7 +246,7 @@ gh api "repos/$REPO/issues/$EPIC/sub_issues?per_page=100" -q '.[].number' | whil
   title=$(echo "$meta" | jq -r .title)
   body=$(echo "$meta" | jq -r .body)
   echo "$title" | grep -Eq '^\[([0-9]+\.)*[0-9]+\] ' || { echo "FAIL #$n title missing WBS id"; exit 1; }
-  for s in "Trace:" "### Touches" "### Acceptance criteria" "### Pass when" "Depends on"; do
+  for s in "Trace:" "Delivers:" "### Touches" "### Acceptance criteria" "### Pass when" "Depends on"; do
     echo "$body" | grep -q "$s" || { echo "FAIL #$n missing: $s"; exit 1; }
   done
   test "$(echo "$meta" | jq '.assignees|length')" = "0" || { echo "FAIL #$n has assignees"; exit 1; }

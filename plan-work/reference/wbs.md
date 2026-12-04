@@ -10,7 +10,24 @@ The scope it decomposes is the **Ask**, plus whatever the Ask breaks if left unh
 
 ## The leaf
 
-**A leaf is one PR: one deliverable, one check that can fail, and a file set of its own.**
+**A leaf is one PR that delivers something usable on its own, with one check that can fail and a file set of its own.**
+
+The test: merge this leaf alone, with nothing else from the plan. Can someone now do or see something they could not before? If the honest answer is "not until 1.3 lands", it is a partial step, not a leaf.
+
+### Slice by capability, not by layer
+
+| Layered (partial steps) | Sliced (each one usable) |
+| --- | --- |
+| 1.1 `scheduled_at` column | 1.1 Schedule a message through the API (table, endpoint, worker) |
+| 1.2 Scheduling endpoint | 1.2 Schedule from the compose screen |
+| 1.3 Worker that sends due messages | 1.3 Scheduled list with cancel |
+| 1.4 Compose screen date picker | |
+
+In the layered plan nothing works until 1.3 merges, and a problem in 1.3 strands 1.1 and 1.2. In the sliced plan, 1.1 alone is a working feature for API callers, and every later leaf adds a capability on top.
+
+- A piece that exists only so another leaf can use it (a column, a helper, a client) is folded into the **first leaf that uses it**.
+- A leaf may depend on an earlier leaf. It may never need a later leaf to be useful.
+- The first slice is the thinnest end-to-end path. It carries the foundation, so it is often the `M`.
 
 Every leaf carries all of these. A leaf missing one is not finished:
 
@@ -18,6 +35,7 @@ Every leaf carries all of these. A leaf missing one is not finished:
 | --- | --- | --- |
 | WBS id and name | `1.2 Pre-send parameter guard` | Title `[1.2] ...` is how `Depends on 1.2` resolves |
 | Trace | `Ask: "<quoted sentence>"` or `Required by: 1.1` | Proof the leaf is in scope |
+| Delivers | After this merges, who can do or see what | Proof the leaf is usable alone |
 | Touches | Paths changed or created | Leaves run in parallel only when these do not overlap |
 | Size | `S` or `M` | Sets effort and the claim's end date |
 | Acceptance criteria | Observable, checkable without reading the diff | The definition of done |
@@ -48,13 +66,15 @@ Merge two candidate leaves when:
 
 - they touch the same files (they could never run in parallel anyway),
 - one cannot be checked without the other,
+- one delivers nothing usable until the other lands,
 - one is only the tests, docs or wiring for the other.
 
 Keep them apart when:
 
-- a dependency edge separates them (others build on the first),
-- one is a risk boundary: a migration, a shared contract, a money or permission path that should be reviewed alone,
-- they live in different repos.
+- each is usable alone and a dependency edge separates them,
+- they live in different repos (the first is still usable: an API a caller can hit, even before the screen exists).
+
+A migration or a shared contract is not a reason to split. It ships inside the slice that first uses it, and that slice gets the review.
 
 ### Touches
 
@@ -90,7 +110,7 @@ The leaves sum to exactly the Ask plus what it requires. Check both directions:
 
 | Survey finding | In the tree? |
 | --- | --- |
-| A caller or consumer that breaks when a planned change lands | Yes. Its own leaf, or folded into the leaf that changes the thing if the files overlap. `Required by: <id>` |
+| A caller or consumer that breaks when a planned change lands | Yes, inside the leaf that changes the thing, so that leaf never merges in a broken state. Its own leaf only when that fix is usable alone. |
 | Existing data in the old shape that the change makes wrong | Yes, as a leaf for the code path (migration, backfill job). Running it on production is a human step. |
 | A bug, smell or gap next to the work that the change does not cause or worsen | No. Noticed. |
 | A second copy of the logic you are changing | If it serves the same behaviour the Ask is about: yes. Otherwise Noticed. |
@@ -136,43 +156,37 @@ A production backfill, a deploy, a flag flip, a vendor console change: an agent 
 **Tree:**
 
 ```text
-1.1 Named-placeholder extraction                                   S
+1.1 Named-placeholder templates send                               M
     Trace: Ask: "Make named-placeholder templates send"
-    Touches: core/templates/placeholders.py, tests/core/test_placeholders.py
-    Pass when: pytest tests/core/test_placeholders.py passes with a named and a mixed template
+    Delivers: a merchant who creates a template with named placeholders can send it, and
+              its preview and cost estimate still work
+    Touches: core/templates/placeholders.py, dispatch/meta/payload.py,
+             api/templates/preview.py, billing/estimate.py, and their test files
+    Pass when: sandbox send of a new named template returns 200 and the request log shows
+               one body parameter per placeholder
     Depends on: (none)
 
-1.2 Dispatch body parameters for named placeholders                M
-    Trace: Ask: "Sends fail with Meta error #132000"
-    Touches: dispatch/meta/payload.py, tests/dispatch/test_payload.py
-    Pass when: sandbox send of a named template returns 200 and the request log shows
-               one body parameter per placeholder
+1.2 Stored named templates send                                    S
+    Trace: Required by: Ask (212 stored templates have params = [] and would still fail)
+    Delivers: after the backfill command runs, templates created before the fix send too
+    Touches: core/templates/management/backfill_params.py, tests/core/test_backfill.py
+    Pass when: the command run on a database copy leaves 0 named templates with empty params,
+               and a sandbox send of one of them returns 200
     Depends on: 1.1
     Proves the epic.
-
-1.3 Stored-template backfill command                               S
-    Trace: Required by: 1.2 (212 stored templates have params = [])
-    Touches: core/templates/management/backfill_params.py, tests/core/test_backfill.py
-    Pass when: the command run on a database copy leaves 0 named templates with empty params
-    Depends on: 1.1
-
-1.4 Preview and cost estimate on named placeholders                S
-    Trace: Required by: 1.1 (both index params by position and raise once names are stored)
-    Touches: api/templates/preview.py, billing/estimate.py, their two test files
-    Pass when: pytest -k "preview or estimate" passes with a named template fixture
-    Depends on: 1.1
 ```
 
-**Human step:** run the backfill command on production, after 1.3.
+**Human step:** run the backfill command on production, after 1.2.
 
 **Noticed, not planned:** estimator rounding differs from billing (`billing/estimate.py:57`).
 
-What this shows: four leaves, not twelve. The backfill is in the tree because the Ask fails for stored templates without it, and the two extra callers because the change would break them. The rounding bug is real and is not in the tree. After 1.1 merges, 1.2, 1.3 and 1.4 touch different files and run as one wave.
+What this shows: two leaves, not six. A layered plan would have split out "extraction", "dispatch parameters" and "preview and estimate callers", and none of those does anything a merchant can use until all three merge. Here 1.1 alone fixes sending for every new template, and it carries the two callers it would otherwise break. 1.2 is usable alone too: it fixes the stored templates. The rounding bug is real and is not in the tree.
 
 ## Checklist before shipping
 
 - [ ] Every leaf has a trace to the Ask or `Required by`.
 - [ ] Every leaf name is a deliverable, not an action.
+- [ ] Every leaf has a Delivers line that does not mention another open leaf. Merged alone, it is usable.
 - [ ] Every leaf has Touches, Size, acceptance criteria, Pass when, and Depends on.
 - [ ] Every Pass when names a command or an action and could fail.
 - [ ] No two leaves without an edge between them share a path in Touches.

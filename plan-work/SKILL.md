@@ -47,7 +47,7 @@ Gate A: triage     -> real? new? which tier? Ask written down verbatim
 Gate B: scope      -> outcome, acceptance criteria, out of scope
 Gate C: survey     -> what exists, what gets touched, who depends on it
 Gate D: decide     -> every choice that changes the code is answered
-Gate E: decompose  -> leaves with trace, Touches, Size, Pass when, Depends on
+Gate E: decompose  -> usable slices with trace, Delivers, Touches, Size, Pass when
         ship it    -> confirm in under 15 lines, create issues, audit
 ```
 
@@ -101,7 +101,10 @@ Also record **how to run and check** the system: the commands that start it, the
 
 Read `reference/wbs.md`. Build the tree on what the survey found.
 
-**A leaf is one PR:** one deliverable, one check that can fail, and a file set that does not overlap any leaf that could run at the same time.
+**A leaf is one PR that delivers something usable on its own:** after it merges, with nothing else from this plan, someone can do or see something they could not before. One check that can fail, and a file set that does not overlap any leaf that could run at the same time.
+
+- **Slice by capability, not by layer.** "Schedule a message through the API" (table, endpoint and worker together) is a leaf. "Add the scheduled_at column", "worker job" and "endpoint" are three partial steps that deliver nothing until the last one lands. A piece that exists only so another leaf can use it is folded into the first leaf that uses it.
+- **A leaf may depend on another leaf, but never on a later one to be useful.** If you cannot write its `Delivers` line without mentioning another open leaf, it is a partial step: merge it into that leaf.
 
 - **Deliverables, not actions.** "Pre-send parameter guard", not "add validation". A leaf name that starts with a verb gets renamed.
 - **Sized for the agent that will build it.** `S`: one focused change in a few files. `M`: several files in one area. Anything that spans areas or cannot be checked with one check is split.
@@ -113,6 +116,7 @@ Read `reference/wbs.md`. Build the tree on what the survey found.
   | --- | --- |
   | WBS id and name | `1.2 Pre-send parameter guard`; the issue title becomes `[1.2] Pre-send parameter guard` |
   | Trace | `Ask: "..."` or `Required by: 1.1` |
+  | Delivers | One sentence: after this merges, who can do or see what. |
   | Touches | Paths it changes or creates, as precise as the survey allows. This is what lets leaves run in parallel. |
   | Size | `S` or `M` |
   | Acceptance criteria | Observable, checkable without reading the diff |
@@ -145,7 +149,8 @@ If the repo has no GitHub remote, write the plan to a file and say where. `do-wo
 
 - Every leaf traces to the Ask. Nothing in the tree came from a subagent's opinion.
 - No open decision that changes the code remains.
-- Every leaf has Touches, Size, acceptance criteria, one Pass when that could fail, and Depends on.
+- Every leaf has Delivers, Touches, Size, acceptance criteria, one Pass when that could fail, and Depends on.
+- Every leaf is usable on its own once merged. No leaf is a partial step toward another.
 - No leaf says "improve", "harden", "clean up", "refactor" or "test coverage" without a criterion that names what becomes true.
 - No two parallel leaves touch the same file.
 - The plan a human confirms fits on one screen.
