@@ -76,7 +76,7 @@ git worktree add ../.worktrees/baseline origin/feature/<epic-n>-<slug>
 ```
 
 A failure that also fails on the base is **not yours**. Say so in the PR, do not fix it in this
-leaf, and open an issue if nobody has. Never report a green suite you did not baseline, and never
+leaf, and list it under Noticed. Never report a green suite you did not baseline, and never
 claim ownership of a failure you inherited.
 
 Know the repo's test preconditions before deciding a failure is real: a suite that needs an

@@ -26,7 +26,7 @@ Read the full epic body. Capture:
 | Customer journey / User stories / FR / NFR | Large epics only. When present, leaf **Serves:** must not contradict. Absent is normal |
 | Acceptance criteria (epic) | Especially which leaf proves the epic (`Epic does not close until`) |
 | Decisions / assumptions / constraints | Binding; do not violate in the PR |
-| Out of scope | Binding; open a follow-up instead of growing the diff |
+| Out of scope | Binding; note it under Noticed instead of growing the diff |
 | Work breakdown / summary table | Where this WBS id sits; siblings |
 | Work breakdown table (or Dependencies table on older epics) | Predecessors and what this leaf unblocks |
 | How to run and check | Start commands, test command, sandbox. Pass it to implementers |

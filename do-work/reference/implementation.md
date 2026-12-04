@@ -36,7 +36,7 @@ Comments explain **non-obvious intent or constraints**, not what the next line d
 - Changelog voice: `# Fixed the bug where...`, `# Added support for...`
 - Restating the function or variable name in prose
 - Commented-out code left behind "just in case"
-- TODOs that are really new issues (open an issue instead)
+- TODOs that are really new work (put it on the Noticed list instead)
 
 If deleting the comment would not change a future reader's decisions, delete it.
 
@@ -61,7 +61,7 @@ Before writing a new helper, type, or block of logic:
 3. If it is almost right, fix or parameterize the existing one. A parallel implementation is how
    large codebases drift.
 4. If you must introduce a seam, extract once and point both call sites at it in the same change
-   when that is in scope; otherwise open a follow-up rather than leaving two copies.
+   when that is in scope; otherwise note the second copy under Noticed rather than adding a third.
 
 Copy-paste across packages (API vs worker vs another service in the monorepo) counts as
 replication. Share via an existing shared module; do not invent a third copy "for speed."

@@ -379,7 +379,8 @@ feature, not for each leaf.
 
 **Building**
 
-- **Never grow the diff beyond the issue.** New work is a new issue.
+- **Never grow the diff beyond the issue.** New work is a Noticed line, and an issue only if the
+  user asks.
 - **Never replicate existing logic** when extension or reuse is possible.
 - **Never introduce avoidable coupling** between modules that should stay independent.
 - **Never add narrative comments** or padded docstrings. See `reference/implementation.md`.
@@ -396,6 +397,6 @@ feature, not for each leaf.
 - **Never merge over a failing check** on the grounds that it looks unrelated. Baseline it first.
 - **Never merge on an unfixed reviewer REJECT**, and never use `gh pr merge --admin`.
 - **Never re-review a fix, and never dispatch a reviewer for a leaf a quick pass can clear.** One
-  round is the budget; anything non-blocking is a follow-up issue.
+  round is the budget; anything non-blocking is a Noticed line in the PR body.
 - **Never run a DB write without proving which database the app hits.**
 

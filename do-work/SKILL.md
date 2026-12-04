@@ -72,7 +72,7 @@ Default: none beyond your own read of the diff. One reviewer pass, on the final 
 Stop, report, and ask when:
 - the plan contradicts the code, or a phase needs a decision the plan does not contain;
 - the user's latest message conflicts with what you are doing;
-- anything destructive or outward-facing is next: a migration against a non-throwaway database, a deploy, a secret, a force push, a push or merge to `develop`, `main` or any branch you did not create, a real message to a real person. Not a stop: pushing your own leaf branch and opening its PR when the input is a GitHub issue, and in campaign mode merging a leaf PR into the epic integration branch after the merge gate passes. Nothing reaches `develop` without the human;
+- anything destructive or outward-facing is next: a migration against a non-throwaway database, a push, a deploy, a secret, a shared-branch move, a real message to a real person. Two exceptions, for GitHub inputs only: when the input is a leaf issue, pushing your own leaf branch and opening its PR is the expected end of the work; and in campaign mode, merging a leaf PR into the epic integration branch after the merge gate passes. With a local plan file every push is still a stop. Force pushes and anything reaching `develop` or `main` always stop;
 - the same check fails twice after a fix;
 - verification time is running past the estimate you gave by 2x.
 

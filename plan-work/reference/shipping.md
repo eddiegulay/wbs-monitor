@@ -10,7 +10,7 @@ How the tree becomes issues. Read this at "Ship it", after the user approved the
 | Leaves | One issue each, attached to the epic as a **native sub-issue** |
 | Out of scope, Noticed | Lists on the epic body. No issues unless the user asks. |
 
-A single work package (Gate A's smallest tier) is one issue with the leaf body below and no epic.
+A single work package (Gate A's smallest tier) is one issue and no epic. It uses the leaf body below with `**Ask:**` (verbatim) in place of Parent and Trace, no `[id]` in the title, no `Part of` line, and `Depends on: (none)` kept so `do-work` reads it as unblocked.
 
 ## Native sub-issues, not a task list
 
@@ -216,7 +216,7 @@ Run after linking. Every check passes, or you fix it and re-run before reporting
 2. **Acceptance criteria** present, and each one is observable without reading the diff. "Works", "handled", "improved" fail.
 3. **Pass when** present, names a command or an action, and could fail.
 4. **Touches** present and names paths. No two leaves without a dependency between them share a path.
-5. **No open decision:** no "TBD", "to be decided", "assume", or question mark in a leaf body or in the epic's Decisions.
+5. **No open decision:** no "TBD", "to be decided", "assume", or question in a leaf body or in the epic's Decisions. A question mark inside the quoted Ask or a Trace line does not count.
 
 **Structure:**
 

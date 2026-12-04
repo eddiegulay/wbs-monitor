@@ -68,10 +68,9 @@ is a grep. "Do the billing cases still map the same?" is reading one function on
 an agent only when the answer needs real work across several files.
 
 **One round, no cycling.** The reviewer returns findings once. Blocking findings go back to the same
-implementer to fix, and the fix merges on the implementer's report. **There is no second review, no
-reject-fix-rereview loop, and no park-after-two-rejects.** If a finding is too large to fix in one
-pass, it becomes a follow-up issue and the leaf merges without it, or the leaf is parked once, now,
-and reported. Do not spend three round trips converging on one diff.
+implementer to fix, and the fix merges once the `Pass when` check passes on the new head. **There is
+no second review and no reject-fix-rereview loop.** If a blocking finding is too large to fix in one
+pass, the leaf is parked once, now, and reported. A blocking finding never merges unfixed. Do not spend three round trips converging on one diff.
 
 **Short output.** The reviewer returns a verdict and a numbered blocking list with `file:line`.
 It does not narrate what it verified, restate the diff, or list everything it checked and found fine.
@@ -239,8 +238,8 @@ plus a suggested remedy, and tell the implementer to satisfy the intent rather t
 suggestion literally. An implementer that shows the prescribed fix would not have worked, and does
 something better, has done its job.
 
-**Findings that are not blocking are follow-up issues, not another pass.** Open them, reference them
-in the PR body, and merge.
+**Findings that are not blocking are Noticed, not another pass.** List them under "Noticed, not
+done" in the PR body, and merge. Open an issue only if the user asks.
 
 ## Cost discipline
 

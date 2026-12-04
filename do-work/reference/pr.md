@@ -79,7 +79,8 @@ Every line must pass before you move the board to **In review** or report comple
 2. Head ref matches `wbs/<wbs-id>-…` for epic leaves (or `feature|bugfix|hotfix/<n>-…` for
    standalone / hotfix).
 3. Body contains `Closes #<issue>` for the claimed issue.
-4. Every AC item is either ticked **with evidence** or explicitly **Not met** (and then you should
+4. Body has `## Pass when` with the command or action run and the observed result, and every AC
+   item is either ticked **with evidence** or explicitly **Not met** (and then you should
    have aborted; do not open a "success" PR against unmet required ACs unless the human agreed
    to a partial).
 5. Epic Decisions / Out of scope called out; no silent violation. Body names the integration

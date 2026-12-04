@@ -192,7 +192,9 @@ As each leaf clears review, and one leaf at a time (merges serialize):
 
 **Wave check.** Each leaf passed alone; the wave has not passed together. After the last merge of a
 wave, on the epic branch head, run once the command-style `Pass when` checks of the leaves merged in
-that wave (one targeted run, not the full suite). A failure here is a merge interaction: hand it to
+that wave (one targeted run, not the full suite). Run it in a throwaway worktree at the epic branch
+head (`git worktree add ../.worktrees/wave-check origin/feature/<epic-n>-<slug>`), never by checking
+the epic branch out in the shared clone, and remove the worktree after. A failure here is a merge interaction: hand it to
 the implementer of the later-merged leaf with the failing output. Do not select the next wave on a
 red epic branch.
 
@@ -309,7 +311,7 @@ Stop the campaign, report, and ask. Do not work around any of these.
 - The **frontier is empty** with open leaves and nothing in flight (deadlock or a broken plan).
 - A leaf's plan is **stale** against the code in a way that changes other leaves. One stale leaf is
   a park; a stale premise is a stop.
-- The **epic branch is red after a wave** (the wave check below fails) and the cause is not a
+- The **epic branch is red after a wave** (the wave check in section 6 fails) and the cause is not a
   single leaf you can hand back.
 - Anything **destructive or outward-facing**: a migration against a database that is not a
   throwaway, a force push, a shared-branch move, a secret, a deploy, a production control run.

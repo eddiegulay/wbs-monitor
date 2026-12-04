@@ -109,7 +109,7 @@ Every leaf has `Depends on <ids>` or `Depends on: (none)`.
 - Record only **hard** predecessors: B cannot be built or checked until A has merged. Preference is not a dependency.
 - Fewer edges means wider waves. Before adding an edge, ask whether B really needs A merged, or only needs to know A's interface. If the interface is settled under Decisions, B does not depend on A.
 - Two leaves that must release together: one depends on the other, or both are one leaf. Do not leave it in prose.
-- Dependencies across repos use the full reference: `Depends on OWNER/REPO#123`.
+- A predecessor in another repo is still `Depends on <WBS id>` (ids are shared across the programme), plus a body line `Blocked by OWNER/REPO#N`, because native relationships do not cross repos.
 
 ## The leaf that proves the epic
 
@@ -129,7 +129,7 @@ A production backfill, a deploy, a flag flip, a vendor console change: an agent 
 
 **Ask (issue text):** "Sends fail with Meta error #132000 on templates that use named placeholders. Make named-placeholder templates send."
 
-**Survey:** the extractor in `core/templates/placeholders.py:41` matches only positional `{{1}}`. Named templates are stored with `params = []`. Dispatch (`dispatch/meta/payload.py:88`) builds body parameters from that list. Two other callers read the list: the preview endpoint and the cost estimator. 212 stored templates have named placeholders and an empty list. Also seen: the estimator rounds differently from billing (`billing/estimate.py:57`), unrelated to placeholders.
+**Survey:** the extractor in `core/templates/placeholders.py:41` matches only positional `{{1}}`. Named templates are stored with `params = []`. Dispatch (`dispatch/meta/payload.py:88`) builds body parameters from that list. Two other callers read the list: the preview endpoint and the cost estimator. Both index it by position, so once 1.1 stores names they raise on every named template. 212 stored templates have named placeholders and an empty list. Also seen: the estimator rounds differently from billing (`billing/estimate.py:57`), unrelated to placeholders.
 
 **Decision asked:** existing rows, re-extract on read or backfill once? Answer: backfill once.
 
@@ -157,7 +157,7 @@ A production backfill, a deploy, a flag flip, a vendor console change: an agent 
     Depends on: 1.1
 
 1.4 Preview and cost estimate on named placeholders                S
-    Trace: Required by: 1.1 (both read the params list and render blank today)
+    Trace: Required by: 1.1 (both index params by position and raise once names are stored)
     Touches: api/templates/preview.py, billing/estimate.py, their two test files
     Pass when: pytest -k "preview or estimate" passes with a named template fixture
     Depends on: 1.1
@@ -167,7 +167,7 @@ A production backfill, a deploy, a flag flip, a vendor console change: an agent 
 
 **Noticed, not planned:** estimator rounding differs from billing (`billing/estimate.py:57`).
 
-What this shows: four leaves, not twelve. The backfill and the two extra callers are in the tree because the Ask breaks without them. The rounding bug is real and is not in the tree. After 1.1 merges, 1.2, 1.3 and 1.4 touch different files and run as one wave.
+What this shows: four leaves, not twelve. The backfill is in the tree because the Ask fails for stored templates without it, and the two extra callers because the change would break them. The rounding bug is real and is not in the tree. After 1.1 merges, 1.2, 1.3 and 1.4 touch different files and run as one wave.
 
 ## Checklist before shipping
 
