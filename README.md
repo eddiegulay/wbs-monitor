@@ -12,7 +12,7 @@ They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md`
 
 | Skill | Role |
 | --- | --- |
-| [`investigate-problem/`](./investigate-problem/) | Decide whether a Grafana/Loki error is a real issue, dedupe it, name the cause from the log and the code, and write the issue. Read-only. Runs only when opening a new log issue. |
+| [`investigate-problem/`](./investigate-problem/) | Decide whether a Grafana/Loki error is a real issue, dedupe it, name the cause from the log and the code, list how the same symptom is prevented, and write the issue. Read-only. Runs only when opening a new log issue. |
 | [`plan-work/`](./plan-work/) | Turn an ask into the smallest plan that delivers exactly what was asked, through five gates (A: triage, B: scope, C: survey, D: decide, E: decompose), then ship it as an epic with native sub-issues. Ceremony scales with size: work package, small epic or large epic. Writes no code. |
 | [`do-work/`](./do-work/) | Build what the plan says, nothing more, and show it working. Takes a local plan file, a GitHub leaf issue, or an epic. |
 
@@ -20,8 +20,8 @@ They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md`
 
 - **New issues only.** A routine comment on an issue that already tracks the failure ("N more occurrences") does not run this skill.
 - **Noise stops.** A `WARN`, or a known line such as a user-initiated abort or a packet that is too old, ends as `no issue`.
-- **One issue per cause.** Main, replica, and workers are one service and one severity. Webhooks dedupe on app id plus host, Karibu on error code, everything else on the cause.
-- **The cause is the line in the log.** `unconfirmed` is only for a sample with no exception line. The write-up names impact, quotes the error (2000 characters at most), and gives one next step. Counts and names come from the log.
+- **One issue per cause.** Main, replica, and workers are one service. Webhooks dedupe on app id plus host, Karibu on error code, everything else on the cause. A correction leaves the issue's existing `severity:*` label in place.
+- **The cause is the line in the log.** `unconfirmed` is only for a sample with no exception line. Say whether the error is retried, swallowed, or fatal. If your count disagrees with the monitor's, the issue uses yours and says so. The write-up names impact, quotes the error (2000 characters at most), lists other ways the same symptom can happen with one prevention each, and gives one next step. `Done when` includes those preventions. Counts and names come from the log.
 - **Then it stops.** The issue is assigned to `eddiegulay`. No plan, no pull request, no code.
 
 ## How plan-work keeps plans small and buildable

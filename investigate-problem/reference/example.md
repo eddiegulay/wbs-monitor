@@ -1,6 +1,8 @@
 # Worked example
 
-briq-pilot #831, using only what that issue contains. The routine update comment on it (Thu 10 Dec 00:24 EAT, 23 more occurrences, the same "cause unconfirmed" line pasted over the same `httpx.ReadTimeout`) is a recurrence comment. This skill does not run for that comment. The correction below is how the original filing should have been written.
+briq-pilot #831, using only what that issue contains. Handling, a count that disagrees with the monitor, blast radius across main and replica, a kept `severity:*` label, and the prevention table are in `example-voice-engine-5.md`.
+
+The routine update comment on it (Thu 10 Dec 00:24 EAT, 23 more occurrences, the same "cause unconfirmed" line pasted over the same `httpx.ReadTimeout`) is a recurrence comment. This skill does not run for that comment. The correction below is how the original filing should have been written.
 
 ## What was filed
 
