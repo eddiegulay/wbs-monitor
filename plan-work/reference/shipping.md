@@ -2,6 +2,8 @@
 
 How the tree becomes issues. Read this at "Ship it", after the user approved the plan, together with [issue-meta.md](issue-meta.md) (Type, Priority, Relationships).
 
+**Code investigation is a different path.** An error whose evidence is already written down is investigated in the repository code and filed by [`investigate-problem`](../../investigate-problem/SKILL.md). That skill does not investigate infrastructure. It sets the title, the body, the dedupe, and the assignee (`eddiegulay`). Issues this file ships stay unassigned. This file ships plans only.
+
 **Creating issues is not the finish line.** The finish line is a backlog that passes the post-create audit, because that is what `do-work` can pick up without a question.
 
 | WBS | GitHub |
