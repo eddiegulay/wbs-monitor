@@ -2,7 +2,9 @@
 
 Agent skills for turning an ask into a **work breakdown** (`plan-work`) and delivering planned work **fast and exactly to scope** (`do-work`).
 
-They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md` folders). Use them as a paired loop: plan first, then build.
+`investigate-problem` is the read-only diagnosis step for a **new** GitHub issue opened from a Grafana or Loki error. It does not plan, and it does not write code. A routine comment on an existing log issue does not use it.
+
+They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md` folders). Use them as a paired loop: plan first, then build. For a log line that should become an issue, investigate first.
 
 **License:** [MIT](./LICENSE)
 
@@ -10,8 +12,17 @@ They are meant for Claude Code / Cursor (and similar agents that load `SKILL.md`
 
 | Skill | Role |
 | --- | --- |
+| [`investigate-problem/`](./investigate-problem/) | Decide whether a Grafana/Loki error is a real issue, dedupe it, name the cause from the log and the code, and write the issue. Read-only. Runs only when opening a new log issue. |
 | [`plan-work/`](./plan-work/) | Turn an ask into the smallest plan that delivers exactly what was asked, through five gates (A: triage, B: scope, C: survey, D: decide, E: decompose), then ship it as an epic with native sub-issues. Ceremony scales with size: work package, small epic or large epic. Writes no code. |
 | [`do-work/`](./do-work/) | Build what the plan says, nothing more, and show it working. Takes a local plan file, a GitHub leaf issue, or an epic. |
+
+## How investigate-problem files a log issue
+
+- **New issues only.** A routine comment on an issue that already tracks the failure ("N more occurrences") does not run this skill.
+- **Noise stops.** A `WARN`, or a known line such as a user-initiated abort or a packet that is too old, ends as `no issue`.
+- **One issue per cause.** Main, replica, and workers are one service and one severity. Webhooks dedupe on app id plus host, Karibu on error code, everything else on the cause.
+- **The cause is the line in the log.** `unconfirmed` is only for a sample with no exception line. The write-up names impact, quotes the error (2000 characters at most), and gives one next step. Counts and names come from the log.
+- **Then it stops.** The issue is assigned to `eddiegulay`. No plan, no pull request, no code.
 
 ## How plan-work keeps plans small and buildable
 
@@ -61,6 +72,7 @@ Leaf work does not land on `develop`. When the epic is ready, one PR lands `feat
 ```bash
 git clone https://github.com/eddiegulay/wbs-monitor.git /tmp/wbs-monitor
 mkdir -p ~/.claude/skills
+rsync -a --delete /tmp/wbs-monitor/investigate-problem/ ~/.claude/skills/investigate-problem/
 rsync -a --delete /tmp/wbs-monitor/plan-work/ ~/.claude/skills/plan-work/
 rsync -a --delete /tmp/wbs-monitor/do-work/ ~/.claude/skills/do-work/
 ```
@@ -71,12 +83,14 @@ Start a new agent session after installing so the skills are discovered.
 
 ## How to use
 
-1. **Plan:** ask the agent to use `plan-work` on a task, issue number, or URL. Approve the plan before it opens issues. It runs a post-create audit and fixes anything that fails.
-2. **Execute:** ask the agent to use `do-work` with a plan path, issue number, or epic number (omit to continue the current plan).
-3. **Review:** for a single issue, a human reviews and merges the leaf PR. For an epic, `do-work` merges leaf PRs into the epic branch after its merge gate passes, and a human reviews the one epic PR into `develop`.
+1. **Investigate (log errors only):** ask the agent to use `investigate-problem` when a Grafana/Loki error should become a new issue. It files or corrects that issue and stops. A routine comment on an existing log issue does not use it.
+2. **Plan:** ask the agent to use `plan-work` on a task, issue number, or URL. Approve the plan before it opens issues. It runs a post-create audit and fixes anything that fails.
+3. **Execute:** ask the agent to use `do-work` with a plan path, issue number, or epic number (omit to continue the current plan).
+4. **Review:** for a single issue, a human reviews and merges the leaf PR. For an epic, `do-work` merges leaf PRs into the epic branch after its merge gate passes, and a human reviews the one epic PR into `develop`.
 
 Example prompts:
 
+- `Use investigate-problem on this Loki error before opening an issue`
 - `Use plan-work on https://github.com/ORG/REPO/issues/123`
 - `Use do-work on #196`
 - `Use do-work on docs/plans/billing-retries.md`
@@ -98,7 +112,7 @@ Example prompts:
 Install the wbs-monitor agent skills from https://github.com/eddiegulay/wbs-monitor
 
 1. Clone the repo to a temp directory.
-2. Install both skills (rsync --delete plan-work/ and do-work/ into ~/.claude/skills/ and/or ~/.cursor/skills/ or ~/.agents/skills/).
+2. Install all three skills (rsync --delete investigate-problem/, plan-work/, and do-work/ into ~/.claude/skills/ and/or ~/.cursor/skills/ or ~/.agents/skills/).
 3. Preserve the full skill trees (SKILL.md and reference/). Do not flatten.
 4. Confirm with ls and the first lines of each SKILL.md.
 ```
@@ -110,6 +124,9 @@ wbs-monitor/
   LICENSE
   README.md
   scripts/wbs-audit     # optional
+  investigate-problem/
+    SKILL.md
+    reference/
   plan-work/
     SKILL.md
     reference/

@@ -1,6 +1,8 @@
 # GitHub issue meta fields
 
-Read this at Ship it, before creating issues. Prefer **native GitHub sidebar fields**
+Read this at Ship it, before creating issues. An issue created from a Grafana or Loki error follows [`investigate-problem`](../../investigate-problem/SKILL.md) for its title, body, dedupe, and assignee. The Type, Priority, and Relationship steps below are for issues a plan ships.
+
+Prefer **native GitHub sidebar fields**
 (Type, Priority / issue fields, Relationships) over encoding the same facts only as labels
 or body prose. Labels remain for kind/area when the org still uses them; they are not a
 substitute for Type or Priority when those fields exist.
