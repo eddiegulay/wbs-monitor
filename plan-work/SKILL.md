@@ -143,7 +143,7 @@ Run the checklist at the bottom of `reference/wbs.md`. Fix what fails.
 
 **Confirm in under 15 lines before creating anything:** the Ask, the corrected premise if any, the outcome, the decisions taken, the leaves as a numbered list (id, name, size, depends on), the leaf that proves the epic, out of scope, and what is Noticed but not planned. Ask: create the issues, or adjust.
 
-File a Grafana or Loki error with `investigate-problem`. `reference/shipping.md` points at that skill. The list below is how a plan is shipped, and those issues stay unassigned.
+An error whose evidence is already in hand is investigated in the code by `investigate-problem`. That skill does not investigate infrastructure. `reference/shipping.md` points at it. The list below is how a plan is shipped, and those issues stay unassigned.
 
 On approval, follow `reference/shipping.md` and `reference/issue-meta.md`. The shape:
 
